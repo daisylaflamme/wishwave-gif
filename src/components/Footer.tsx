@@ -20,26 +20,26 @@ export function Footer() {
           onClick={handleExternal("https://runwayml.com")}
           target="_blank"
           rel="noopener noreferrer"
-          className="hover:text-foreground hover:underline"
+          className="inline-flex min-h-[24px] items-center px-1 hover:text-foreground hover:underline"
         >
           Powered by Runway
         </a>
         <span aria-hidden>·</span>
-        <Link to="/legal" className="hover:text-foreground hover:underline">
+        <Link to="/legal" className="inline-flex min-h-[24px] items-center px-1 hover:text-foreground hover:underline">
           Trust & Safety
         </Link>
-        <Link to="/legal#privacy" className="hover:text-foreground hover:underline">
+        <Link to="/legal#privacy" className="inline-flex min-h-[24px] items-center px-1 hover:text-foreground hover:underline">
           Privacy
         </Link>
-        <Link to="/legal#report" className="hover:text-foreground hover:underline">
+        <Link to="/legal#report" className="inline-flex min-h-[24px] items-center px-1 hover:text-foreground hover:underline">
           Report abuse
         </Link>
-        <Link to="/legal#music-credits" className="hover:text-foreground hover:underline">
+        <Link to="/legal#music-credits" className="inline-flex min-h-[24px] items-center px-1 hover:text-foreground hover:underline">
           Music credits
         </Link>
         <a
           href="mailto:administrator@daisylaflamme.com?subject=GifSpark%20feedback"
-          className="hover:text-foreground hover:underline"
+          className="inline-flex min-h-[24px] items-center px-1 hover:text-foreground hover:underline"
         >
           Send feedback
         </a>

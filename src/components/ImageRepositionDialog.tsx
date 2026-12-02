@@ -217,7 +217,7 @@ export function ImageRepositionDialog({
           {img && renderedStyle && (
             <img
               src={img.src}
-              alt=""
+              alt="Your photo — drag to reposition, use the zoom slider to resize"
               draggable={false}
               style={renderedStyle}
             />

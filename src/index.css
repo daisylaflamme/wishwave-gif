@@ -23,9 +23,9 @@
     --muted-foreground: 270 12% 36%;
 
     --accent: 25 80% 60%;
-    --accent-foreground: 0 0% 100%;
+    --accent-foreground: 270 20% 15%; /* dark text on the orange accent: 6.4:1 */
 
-    --destructive: 0 84.2% 60.2%;
+    --destructive: 0 72% 45%; /* white text 5.8:1 (WCAG AA) */
     --destructive-foreground: 210 40% 98%;
 
     --border: 270 20% 90%;
@@ -175,4 +175,17 @@
   background: linear-gradient(90deg, transparent, hsl(330 65% 55% / 0.1), transparent);
   background-size: 200% 100%;
   animation: shimmer 2s infinite;
+}
+
+/* Respect "reduce motion" (WCAG 2.3.3): no animations, transitions or smooth scrolling.
+   Loading spinners keep turning — they are the only sign that work is in progress. */
+@media (prefers-reduced-motion: reduce) {
+  *:not(.animate-spin),
+  *:not(.animate-spin)::before,
+  *:not(.animate-spin)::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

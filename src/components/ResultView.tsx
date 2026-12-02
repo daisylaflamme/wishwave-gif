@@ -194,12 +194,10 @@ export function ResultView({ result, onCreateAnother }: ResultViewProps) {
           <button
             type="button"
             onClick={toggleSound}
-            aria-pressed={!muted}
-            aria-label={muted ? "Turn sound on" : "Turn sound off"}
             className="absolute bottom-2 right-2 z-20 inline-flex items-center gap-1.5 rounded-full bg-background/90 backdrop-blur px-3 py-1.5 text-xs font-medium text-foreground border border-border shadow-sm hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {muted ? <VolumeX className="h-4 w-4" aria-hidden /> : <Volume2 className="h-4 w-4" aria-hidden />}
-            <span>{muted ? "Sound off" : "Sound on"}</span>
+            <span>{muted ? "Turn sound on" : "Turn sound off"}</span>
           </button>
         )}
 
@@ -213,7 +211,7 @@ export function ResultView({ result, onCreateAnother }: ResultViewProps) {
 
       {hasMusic && finalReady && (
         <p className="text-[11px] text-muted-foreground text-center -mt-3">
-          <Link to={MUSIC_CREDITS_PATH} className="underline underline-offset-2 hover:text-foreground">
+          <Link to={MUSIC_CREDITS_PATH} className="inline-flex min-h-[24px] items-center underline underline-offset-2 hover:text-foreground">
             {MUSIC_CREDIT_SHORT}
           </Link>
         </p>
@@ -290,7 +288,7 @@ export function ResultView({ result, onCreateAnother }: ResultViewProps) {
               <button
                 onClick={handleNativeShare}
                 disabled={busy}
-                className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50"
+                className="inline-flex min-h-[32px] items-center gap-1.5 rounded-md px-2 text-xs text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
                 aria-label="More share options"
               >
                 <Share2 className="h-3.5 w-3.5" />

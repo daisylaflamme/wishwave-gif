@@ -149,12 +149,13 @@ test.describe("final MP4 with music and greeting", () => {
     expect(calls.functions.every((f) => f === "render-final")).toBe(true);
 
     // Muted by default; labelled toggle
+    // The button's visible text is its name and says what it will do.
     const soundOn = page.getByRole("button", { name: "Turn sound on" });
-    await expect(soundOn).toHaveAttribute("aria-pressed", "false");
+    await expect(soundOn).toBeVisible();
     expect(await video.evaluate((v: HTMLVideoElement) => v.muted)).toBe(true);
     await soundOn.click();
     const soundOff = page.getByRole("button", { name: "Turn sound off" });
-    await expect(soundOff).toHaveAttribute("aria-pressed", "true");
+    await expect(soundOff).toBeVisible();
     expect(await video.evaluate((v: HTMLVideoElement) => v.muted)).toBe(false);
     await soundOff.click();
     expect(await video.evaluate((v: HTMLVideoElement) => v.muted)).toBe(true);
@@ -273,25 +274,25 @@ test.describe("music picker and credits", () => {
     const audio = page.getByTestId("music-preview-audio");
     const isPlaying = () => audio.evaluate((a: HTMLAudioElement) => !a.paused && a.currentTime > 0);
     await expect(group.getByRole("radio", { name: /Cheerful/ })).toBeChecked();
-    await expect(page.getByRole("button", { name: /No music preview/ })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /No music/ })).toHaveCount(0);
 
-    await page.getByRole("button", { name: "Play Cheerful preview" }).click();
+    await page.getByRole("button", { name: "Listen to Cheerful" }).click();
     await expect.poll(isPlaying).toBe(true);
     expect(await audio.evaluate((a: HTMLAudioElement) => a.src)).toMatch(/\/audio\/preview-cheerful\.mp3$/);
-    await expect(page.getByRole("button", { name: "Stop Cheerful preview" })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("button", { name: "Stop Cheerful" })).toHaveAttribute("data-playing", "true");
     await expect(page.getByRole("status").filter({ hasText: "Playing Cheerful preview" })).toBeAttached();
 
     // Switching to Chill replaces Cheerful; the selected track does not change (listen-only).
-    await page.getByRole("button", { name: "Play Chill preview" }).click();
+    await page.getByRole("button", { name: "Listen to Chill" }).click();
     await expect.poll(() => audio.evaluate((a: HTMLAudioElement) => a.src)).toMatch(/preview-chill\.mp3$/);
     await expect.poll(isPlaying).toBe(true);
-    await expect(page.getByRole("button", { name: "Play Cheerful preview" })).toHaveAttribute("aria-pressed", "false");
+    await expect(page.getByRole("button", { name: "Listen to Cheerful" })).toHaveAttribute("data-playing", "false");
     await expect(group.getByRole("radio", { name: /Cheerful/ })).toBeChecked();
 
     // Stop
-    await page.getByRole("button", { name: "Stop Chill preview" }).click();
+    await page.getByRole("button", { name: "Stop Chill" }).click();
     expect(await audio.evaluate((a: HTMLAudioElement) => a.paused)).toBe(true);
-    await expect(page.getByRole("button", { name: "Play Chill preview" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Listen to Chill" })).toBeVisible();
 
     // The clip file itself is served (5 s MP3 bundled in public/audio)
     const res = await page.request.get("/audio/preview-chill.mp3");

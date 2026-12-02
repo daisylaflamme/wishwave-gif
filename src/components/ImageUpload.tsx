@@ -113,6 +113,8 @@ export function ImageUpload({ onImageSelect, selectedImage, onClear, onAdjust, o
         type="file"
         accept="image/*"
         className="sr-only"
+        aria-label="Upload a photo"
+        tabIndex={-1}
         onChange={(e) => {
           const file = e.target.files?.[0];
           if (file) handleFile(file);

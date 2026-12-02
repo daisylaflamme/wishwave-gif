@@ -94,7 +94,7 @@ export function PromoCodeRedeem() {
         </Button>
       </div>
       {success && (
-        <p className="flex items-center gap-1.5 text-xs text-green-600">
+        <p className="flex items-center gap-1.5 text-xs text-green-700">
           <CheckCircle2 className="h-3.5 w-3.5" />
           {success}
         </p>

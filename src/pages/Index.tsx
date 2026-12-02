@@ -307,7 +307,7 @@ const Index = () => {
               </h2>
               <p className="text-sm text-muted-foreground -mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
                 <span>One portrait → an animated photo (short looping video) in seconds.</span>
-                <span className="text-muted-foreground/50">·</span>
+                <span className="text-muted-foreground" aria-hidden="true">·</span>
                 <GifInfo />
               </p>
               <ImageUpload
@@ -338,7 +338,7 @@ const Index = () => {
                       recipientMessage.length > 60
                         ? recipientMessage.length >= 80
                           ? "text-destructive"
-                          : "text-amber-600 dark:text-amber-400"
+                          : "text-amber-700 dark:text-amber-400"
                         : "text-muted-foreground"
                     }`}
                   >
@@ -376,7 +376,7 @@ const Index = () => {
                         customPrompt.length >= CUSTOM_MOTION_MAX
                           ? "text-destructive"
                           : customPrompt.length > CUSTOM_MOTION_MAX * 0.8
-                            ? "text-amber-600 dark:text-amber-400"
+                            ? "text-amber-700 dark:text-amber-400"
                             : "text-muted-foreground"
                       }`}
                     >
@@ -424,9 +424,9 @@ const Index = () => {
                     <button
                       type="button"
                       onClick={() => preview.toggle(id)}
-                      aria-pressed={playing}
-                      aria-label={`${playing ? "Stop" : "Play"} ${option.label} preview`}
-                      className="inline-flex items-center justify-center gap-1.5 rounded-full border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground/80 transition-colors hover:border-primary/40 hover:text-foreground aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                      data-playing={playing}
+                      aria-label={`${playing ? "Stop" : "Listen to"} ${option.label}`}
+                      className="inline-flex min-h-[32px] items-center justify-center gap-1.5 rounded-full border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-primary/40 data-[playing=true]:border-primary data-[playing=true]:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                     >
                       {playing ? <Square className="h-3 w-3 fill-current" aria-hidden /> : <Play className="h-3 w-3 fill-current" aria-hidden />}
                       {playing ? "Stop" : "Listen"}
@@ -447,7 +447,7 @@ const Index = () => {
                 <p className="text-[11px] text-muted-foreground">
                   <Link
                     to={MUSIC_CREDITS_PATH}
-                    className="underline underline-offset-2 hover:text-foreground"
+                    className="inline-flex min-h-[24px] items-center underline underline-offset-2 hover:text-foreground"
                   >
                     {MUSIC_CREDIT_SHORT}
                   </Link>

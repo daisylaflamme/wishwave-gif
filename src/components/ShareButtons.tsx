@@ -38,12 +38,14 @@ export function ShareIconButton({
 }) {
   return (
     <button
+      type="button"
       onClick={onClick}
       aria-label={label}
       disabled={disabled}
       className="group flex flex-col items-center gap-1.5 focus:outline-none disabled:opacity-50"
     >
-      <span className="h-11 w-11 rounded-full border border-border bg-background flex items-center justify-center text-foreground/80 group-hover:bg-primary group-hover:text-primary-foreground group-hover:border-primary transition-colors shadow-sm">
+      {/* Keyboard focus shows as a ring around the circle (the button itself has no outline). */}
+      <span className="h-11 w-11 rounded-full border border-border bg-background flex items-center justify-center text-foreground/80 group-hover:bg-primary group-hover:text-primary-foreground group-hover:border-primary group-focus-visible:ring-2 group-focus-visible:ring-ring group-focus-visible:ring-offset-2 ring-offset-background transition-colors shadow-sm">
         {icon}
       </span>
       <span className="text-[10px] text-muted-foreground group-hover:text-foreground transition-colors">

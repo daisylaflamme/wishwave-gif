@@ -71,7 +71,7 @@ export function GifInfo({ variant = "link" }: GifInfoProps) {
       <DialogTrigger asChild>
         <button
           type="button"
-          className="text-xs font-medium text-primary underline underline-offset-2 decoration-primary/60 hover:decoration-primary hover:text-primary/80 cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
+          className="inline-flex min-h-[24px] items-center text-xs font-medium text-primary underline underline-offset-2 decoration-primary/60 hover:decoration-primary hover:text-primary/80 cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
         >
           What's an animated photo?
         </button>
