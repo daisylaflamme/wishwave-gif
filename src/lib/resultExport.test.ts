@@ -1,3 +1,6 @@
+// @vitest-environment node
+// Pure helpers: run in Node so Blob/Response come from one implementation (jsdom's Blob
+// can't wrap Node's Blob, which made results differ between Node 22 and 24).
 import { describe, expect, it, vi } from "vitest";
 import {
   EXPIRED_MESSAGE,
@@ -11,7 +14,6 @@ import {
   shareTarget,
 } from "./resultExport";
 
-// jsdom's Response stringifies Blob bodies, so use a string body + content-type header.
 const response = (status: number, body = "x", type = "video/mp4") =>
   new Response(body, { status, headers: { "content-type": type } });
 

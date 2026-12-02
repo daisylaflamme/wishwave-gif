@@ -103,7 +103,11 @@ describe("useResultExport", () => {
     platform.saveToDevice.mockResolvedValue("file:///gifspark-hi.mp4");
     const { result } = renderHook(() => useResultExport(opts));
     await act(() => result.current.handleDownload("mp4"));
-    expect(platform.saveToDevice).toHaveBeenCalledWith(expect.any(Blob), "gifspark-hi.mp4");
+    // Check the saved file by content type/size, not by Blob class (Node's and jsdom's differ).
+    const [saved, name] = platform.saveToDevice.mock.calls[0];
+    expect(name).toBe("gifspark-hi.mp4");
+    expect((saved as Blob).type).toBe("video/mp4");
+    expect((saved as Blob).size).toBe(3);
     expect(toast.success).toHaveBeenCalledWith("Saved to Files", expect.anything());
     expect(downloads).toEqual([]);
   });
