@@ -117,7 +117,8 @@ async function handleRender(req, res, reqId) {
 createServer(async (req, res) => {
   const reqId = randomUUID().slice(0, 8);
   try {
-    if (req.method === "GET" && req.url === "/healthz") {
+    // Cloud Run's front end swallows /healthz (reserved path), so /health is the one to use.
+    if (req.method === "GET" && (req.url === "/health" || req.url === "/healthz")) {
       res.writeHead(200, { "Content-Type": "text/plain" });
       return res.end("ok");
     }

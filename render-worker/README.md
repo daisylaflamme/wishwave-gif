@@ -62,7 +62,9 @@ Then add these secrets to the Edge Functions (Lovable Cloud → Secrets):
 | `RENDER_WORKER_URL` | the Cloud Run URL, e.g. `https://gifspark-render-xxxx-uc.a.run.app` |
 | `RENDER_WORKER_SECRET` | the same `$SECRET` |
 
-Smoke test: `curl https://<cloud-run-url>/healthz` should print `ok`.
+Smoke test: `curl https://<cloud-run-url>/health` should print `ok`. (Don't use `/healthz`: Cloud Run reserves it and returns Google's own 404.)
+
+On a brand-new project the first deploy can fail with `PERMISSION_DENIED ... serviceusage.services.use` right after enabling the APIs. It's a propagation delay; retry after a few minutes.
 
 ## Changing music
 Edit `tracks.json` (`startSec`, `gainDb`) and redeploy. Cached final MP4s are not re-rendered automatically. To rebuild one, clear its `generations.audio_url` and delete `{uid}/{genId}.final.mp4`.
