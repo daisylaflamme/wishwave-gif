@@ -78,6 +78,12 @@ export function SupportChatPanel({ open, onClose }: Props) {
       <div
         role="dialog"
         aria-label="Support chat"
+        onKeyDown={(e) => {
+          if (e.key === "Escape") {
+            e.stopPropagation();
+            onClose();
+          }
+        }}
         className={cn(
           "fixed z-50 flex flex-col bg-card border shadow-2xl",
           // Mobile: full-screen sheet from bottom

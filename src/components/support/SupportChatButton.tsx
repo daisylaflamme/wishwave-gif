@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { MessageCircle, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SupportChatPanel } from "./SupportChatPanel";
@@ -10,12 +10,19 @@ interface Props {
 
 export function SupportChatButton({ hidden }: Props) {
   const [open, setOpen] = useState(false);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  // Closing (Escape, close button, backdrop) returns focus to the chat button.
+  const close = () => {
+    setOpen(false);
+    buttonRef.current?.focus();
+  };
 
   if (hidden) return null;
 
   return (
     <>
       <Button
+        ref={buttonRef}
         onClick={() => setOpen((v) => !v)}
         size="icon"
         aria-label={open ? "Close support chat" : "Open support chat"}
@@ -36,7 +43,7 @@ export function SupportChatButton({ hidden }: Props) {
         )}
       </Button>
 
-      <SupportChatPanel open={open} onClose={() => setOpen(false)} />
+      <SupportChatPanel open={open} onClose={close} />
     </>
   );
 }
