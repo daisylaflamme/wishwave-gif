@@ -1,17 +1,11 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
-import { buildCustomAction, buildPrompt, MOTION_CONFIG } from "./prompt.ts";
+import { buildCustomAction, buildPrompt, MOTION_CONFIG, validateCustomPrompt } from "./prompt.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
-
-const CUSTOM_MOTION_MAX = 100;
-const CUSTOM_BLOCKED_WORDS = [
-  "zoom", "cinematic", "anime", "cartoon", "background",
-  "new person", "extra people", "weapon", "explode", "naked", "remove clothes",
-];
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -73,27 +67,14 @@ serve(async (req) => {
     const isCustom = motionStyle === "custom";
     let customAction: string | undefined;
     if (isCustom) {
-      const raw = typeof customPrompt === "string" ? customPrompt.trim() : "";
-      if (!raw) {
-        return new Response(JSON.stringify({ error: "Please describe the motion you want." }), {
+      const check = validateCustomPrompt(customPrompt);
+      if (!check.ok) {
+        return new Response(JSON.stringify({ error: check.error }), {
           status: 400,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
-      if (raw.length > CUSTOM_MOTION_MAX) {
-        return new Response(JSON.stringify({ error: `Custom motion must be under ${CUSTOM_MOTION_MAX} characters.` }), {
-          status: 400,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
-      const lowered = raw.toLowerCase();
-      if (CUSTOM_BLOCKED_WORDS.some((w) => lowered.includes(w))) {
-        return new Response(JSON.stringify({ error: "Please describe only subtle motion for the existing photo." }), {
-          status: 400,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
-      customAction = buildCustomAction(raw);
+      customAction = buildCustomAction(check.prompt);
     }
 
     const selectedMotion = isCustom
