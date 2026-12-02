@@ -1,17 +1,17 @@
 import { useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { MotionStyle } from "@/lib/constants";
+import type { AudioStyle } from "@/lib/music";
+import { sanitizeMessage } from "@/lib/greetingOverlay";
+import { ensureFinalVideo, type GenerationResult } from "@/lib/finalVideo";
 
 import { useQueryClient } from "@tanstack/react-query";
 import { addSessionGenerationId } from "@/lib/sessionGenerations";
 
 interface GenerationState {
-  status: "idle" | "uploading" | "generating_video" | "finalizing" | "ready";
+  status: "idle" | "uploading" | "generating_video" | "rendering_final" | "finalizing" | "ready";
   error: string | null;
-  result: {
-    videoUrl: string;
-    recipientMessage: string | null;
-  } | null;
+  result: GenerationResult | null;
 }
 
 export function useGeneration() {
@@ -23,8 +23,9 @@ export function useGeneration() {
   const queryClient = useQueryClient();
 
   const generate = useCallback(
-    async (file: File, recipientMessage: string, motionStyle: MotionStyle) => {
+    async (file: File, recipientMessage: string, motionStyle: MotionStyle, audioStyle: AudioStyle) => {
       setState({ status: "uploading", error: null, result: null });
+      const message = sanitizeMessage(recipientMessage) || null;
 
       try {
         // 0. Require auth
@@ -55,9 +56,9 @@ export function useGeneration() {
           .insert({
             user_id: userId,
             image_url: imageUrl,
-            recipient_name: recipientMessage || null,
+            recipient_name: message,
             motion_style: motionStyle,
-            audio_style: "static",
+            audio_style: audioStyle,
             status: "generating_video",
           })
           .select()
@@ -103,7 +104,13 @@ export function useGeneration() {
 
         if (!videoUrl) throw new Error("Video generation timed out");
 
-        // 5. Finalize — server-side update happens in runway-poll
+        // 5. Add music and greeting on the server. A failure here never fails the
+        //    generation (and never costs a credit): we fall back to the original.
+        setState((s) => ({ ...s, status: "rendering_final" }));
+        const base = { generationId: generation.id, videoUrl, recipientMessage: message, audioStyle };
+        const { finalUrl, renderError } = await ensureFinalVideo(base, { uploadOverlayFirst: true });
+
+        // 6. Finalize — server-side update happens in runway-poll / render-final
         setState((s) => ({ ...s, status: "finalizing" }));
 
         queryClient.invalidateQueries({ queryKey: ["generations"] });
@@ -111,14 +118,11 @@ export function useGeneration() {
         setState({
           status: "ready",
           error: null,
-          result: {
-            videoUrl,
-            recipientMessage: recipientMessage || null,
-          },
+          result: { ...base, finalUrl, renderError },
         });
       } catch (err) {
-        const message = err instanceof Error ? err.message : "Something went wrong";
-        setState((s) => ({ ...s, status: "idle", error: message }));
+        const errMessage = err instanceof Error ? err.message : "Something went wrong";
+        setState((s) => ({ ...s, status: "idle", error: errMessage }));
       }
     },
     [queryClient],
@@ -128,7 +132,7 @@ export function useGeneration() {
     setState({ status: "idle", error: null, result: null });
   }, []);
 
-  const setResult = useCallback((result: { videoUrl: string; recipientMessage: string | null }) => {
+  const setResult = useCallback((result: GenerationResult) => {
     setState({ status: "ready", error: null, result });
   }, []);
 

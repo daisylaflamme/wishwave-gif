@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Download,
   RotateCcw,
@@ -8,21 +8,29 @@ import {
   Mail,
   Share2,
   CheckCircle2,
-  ChevronDown,
+  Volume2,
+  VolumeX,
+  AlertCircle,
+  RefreshCw,
 } from "lucide-react";
+import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { createGif } from "@/lib/createGif";
 import { createWebp } from "@/lib/createWebp";
 import { toast } from "sonner";
 import { isNativeApp, nativeShare, openExternal, saveToDevice } from "@/lib/platform";
+import { ensureFinalVideo, needsFinalRender, type GenerationResult } from "@/lib/finalVideo";
+import { fileLabelFor, renderOverlayPng, sanitizeMessage } from "@/lib/greetingOverlay";
+import { MUSIC_CREDIT_SHORT, MUSIC_CREDITS_PATH } from "@/lib/music";
 
 interface ResultViewProps {
-  videoUrl: string;
-  recipientMessage?: string | null;
+  result: GenerationResult;
   onCreateAnother: () => void;
 }
 
 type ExportFormat = "mp4" | "webp" | "gif";
+/** "mp4" = final video (music + greeting); "original" = raw Runway video. */
+type BlobKey = "mp4" | "original" | "webp" | "gif";
 
 const MIME_BY_FORMAT: Record<ExportFormat, string> = {
   mp4: "video/mp4",
@@ -56,39 +64,88 @@ const InstagramIcon = () => (
   </svg>
 );
 
-export function ResultView({ videoUrl, recipientMessage, onCreateAnother }: ResultViewProps) {
-  const hasMessage = !!recipientMessage?.trim();
+export function ResultView({ result, onCreateAnother }: ResultViewProps) {
+  const { videoUrl, recipientMessage, audioStyle, generationId } = result;
+  const message = sanitizeMessage(recipientMessage);
+  const hasMessage = message.length > 0;
+  const hasMusic = audioStyle !== "none";
 
-  // Lazy export cache — nothing is encoded until the user asks for it.
-  const [cache, setCache] = useState<{
-    mp4?: Blob;
-    webp?: Blob;
-    gif?: Blob;
-  }>({});
-  const [exporting, setExporting] = useState<ExportFormat | null>(null);
+  // --- Final video (music + greeting) ---
+  const [finalUrl, setFinalUrl] = useState<string | null>(result.finalUrl);
+  const [renderError, setRenderError] = useState<string | null>(result.renderError);
+  const [rendering, setRendering] = useState(false);
+
+  const runRender = useCallback(async () => {
+    setRendering(true);
+    setRenderError(null);
+    const out = await ensureFinalVideo({ generationId, videoUrl, recipientMessage, audioStyle });
+    setFinalUrl(out.finalUrl);
+    setRenderError(out.renderError);
+    setRendering(false);
+  }, [generationId, videoUrl, recipientMessage, audioStyle]);
+
+  // History items arrive without a final URL: fetch the cached one (or render once).
+  useEffect(() => {
+    if (!result.finalUrl && !result.renderError && needsFinalRender(result)) void runRender();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  /** True once the preview is playing a file that already contains greeting + music. */
+  const finalReady = !!finalUrl;
+  const previewSrc = finalUrl ?? videoUrl;
+
+  // --- Blob cache: nothing is fetched/encoded until the user asks ---
+  const [cache, setCache] = useState<Partial<Record<BlobKey, Blob>>>({});
+  const [exporting, setExporting] = useState<BlobKey | null>(null);
   const [exportProgress, setExportProgress] = useState(0);
-  const [exportStage, setExportStage] = useState<string | null>(null);
-  const [errors, setErrors] = useState<Partial<Record<ExportFormat, string>>>({});
-  const [showMoreFormats, setShowMoreFormats] = useState(false);
+  const [errors, setErrors] = useState<Partial<Record<BlobKey, string>>>({});
 
-  // Video preview state
+  // --- Preview ---
   const [videoReady, setVideoReady] = useState(false);
   const [videoError, setVideoError] = useState(false);
+  const [muted, setMuted] = useState(true);
+  const [overlayPreviewUrl, setOverlayPreviewUrl] = useState<string | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
 
-  // Reset preview state when source changes.
   useEffect(() => {
     setVideoReady(false);
     setVideoError(false);
-  }, [videoUrl]);
+  }, [previewSrc]);
 
-  const fileLabel =
-    (recipientMessage || "greeting")
-      .trim()
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "") || "greeting";
-  const filenameFor = (format: ExportFormat) => `gifspark-${fileLabel}.${format}`;
+  // Until the final file exists, show the greeting with the very same renderer on top of the raw video.
+  useEffect(() => {
+    const v = videoRef.current;
+    if (finalReady || !hasMessage || !videoReady || !v?.videoWidth) {
+      setOverlayPreviewUrl(null);
+      return;
+    }
+    let url: string | null = null;
+    let cancelled = false;
+    renderOverlayPng(message, v.videoWidth, v.videoHeight)
+      .then((png) => {
+        if (cancelled) return;
+        url = URL.createObjectURL(png);
+        setOverlayPreviewUrl(url);
+      })
+      .catch(() => setOverlayPreviewUrl(null));
+    return () => {
+      cancelled = true;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [finalReady, hasMessage, videoReady, message]);
+
+  const toggleSound = () => {
+    const v = videoRef.current;
+    if (!v) return;
+    const next = !muted;
+    v.muted = next;
+    setMuted(next);
+    if (!next) void v.play().catch(() => undefined);
+  };
+
+  const fileLabel = fileLabelFor(recipientMessage);
+  const filenameFor = (format: ExportFormat, original = false) =>
+    `gifspark-${fileLabel}${original ? "-original" : ""}.${format}`;
 
   const downloadBlob = (blob: Blob, name: string) => {
     const url = URL.createObjectURL(blob);
@@ -100,108 +157,86 @@ export function ResultView({ videoUrl, recipientMessage, onCreateAnother }: Resu
     URL.revokeObjectURL(url);
   };
 
-  const saveOrShare = async (blob: Blob, format: ExportFormat) => {
-    const filename = filenameFor(format);
+  async function fetchMp4(url: string): Promise<Blob> {
+    const res = await fetch(url);
+    if (!res.ok) {
+      if (res.status === 400 || res.status === 401 || res.status === 403 || res.status === 410) {
+        throw new Error("This video link has expired. Please regenerate from a fresh creation.");
+      }
+      throw new Error(`Couldn't download the video (status ${res.status}).`);
+    }
+    const blob = await res.blob();
+    return blob.type === MIME_BY_FORMAT.mp4 ? blob : new Blob([blob], { type: MIME_BY_FORMAT.mp4 });
+  }
+
+  /** Ensure we have a blob for the requested output (fetch/encode lazily, cache afterwards). */
+  const ensureBlob = async (key: BlobKey): Promise<Blob | null> => {
+    const cached = cache[key];
+    if (cached) return cached;
+    if (exporting) {
+      toast.info("Already preparing a download — hang tight.");
+      return null;
+    }
+    if (key === "mp4" && !finalUrl) return null;
+
+    setExporting(key);
+    setExportProgress(0);
+    setErrors((prev) => ({ ...prev, [key]: undefined }));
+    try {
+      let blob: Blob;
+      if (key === "mp4") blob = await fetchMp4(finalUrl!);
+      else if (key === "original") blob = await fetchMp4(videoUrl);
+      else if (key === "webp") blob = await createWebp(videoUrl, message, setExportProgress);
+      else blob = await createGif(videoUrl, message, setExportProgress);
+      setCache((prev) => ({ ...prev, [key]: blob }));
+      return blob;
+    } catch (err) {
+      console.error(`${key} export failed:`, err);
+      const raw = err instanceof Error ? err.message : String(err);
+      const isWasmError = /WebAssembly|wasm|CompileError|magic word|Aborted\(/i.test(raw);
+      let friendly: string;
+      if (key === "webp" && isWasmError) friendly = "Animated WebP is temporarily unavailable. Try GIF or the video instead.";
+      else if (key === "gif" && isWasmError) friendly = "GIF export is temporarily unavailable. Try WebP or the video instead.";
+      else if (key === "mp4" || key === "original")
+        friendly = raw.startsWith("Couldn't") || raw.startsWith("This video") ? raw : "Couldn't prepare the video. Please try again.";
+      else friendly = `Couldn't prepare ${key.toUpperCase()}. Try a different format.`;
+      setErrors((prev) => ({ ...prev, [key]: friendly }));
+      toast.error(friendly);
+      return null;
+    } finally {
+      setExporting(null);
+      setExportProgress(0);
+    }
+  };
+
+  const formatOf = (key: BlobKey): ExportFormat => (key === "original" ? "mp4" : key);
+
+  const saveOrShare = async (blob: Blob, key: BlobKey) => {
+    const format = formatOf(key);
+    const filename = filenameFor(format, key === "original");
     if (isNativeApp()) {
       const uri = await saveToDevice(blob, filename);
       if (uri) {
         toast.success("Saved to Files", {
           description: "Tap Share to send it anywhere.",
-          action: { label: "Share", onClick: () => shareBlob(blob, format) },
+          action: { label: "Share", onClick: () => shareBlob(blob, key) },
         });
         return;
       }
-      await shareBlob(blob, format);
+      await shareBlob(blob, key);
       return;
     }
     downloadBlob(blob, filename);
   };
 
-  /** Fetch the raw Runway MP4 once and cache it. */
-  const fetchCleanMp4 = async (): Promise<Blob> => {
-    if (cache.mp4) return cache.mp4;
-    const res = await fetch(videoUrl);
-    if (!res.ok) {
-      if (res.status === 401 || res.status === 403 || res.status === 410) {
-        throw new Error("This video link has expired. Please regenerate from a fresh creation.");
-      }
-      throw new Error(`Couldn't download the video (status ${res.status}).`);
-    }
-    let blob = await res.blob();
-    if (blob.type !== MIME_BY_FORMAT.mp4) {
-      blob = new Blob([blob], { type: MIME_BY_FORMAT.mp4 });
-    }
-    setCache((prev) => ({ ...prev, mp4: blob }));
-    return blob;
+  const handleDownload = async (key: BlobKey) => {
+    const blob = await ensureBlob(key);
+    if (blob) await saveOrShare(blob, key);
   };
 
-  /** Ensure we have a blob for the requested format (encode lazily if needed). */
-  const ensureBlob = async (format: ExportFormat): Promise<Blob | null> => {
-    const cached = cache[format];
-    if (cached) return cached;
-
-    if (exporting) {
-      toast.info("Already preparing a download — hang tight.");
-      return null;
-    }
-
-    setExporting(format);
-    setExportProgress(0);
-    setExportStage(null);
-    setErrors((prev) => ({ ...prev, [format]: undefined }));
-
-    try {
-      let blob: Blob;
-      if (format === "mp4") {
-        setExportStage("Downloading…");
-        blob = await fetchCleanMp4();
-        setExportProgress(100);
-      } else if (format === "webp") {
-        blob = await createWebp(videoUrl, recipientMessage, setExportProgress);
-        setCache((prev) => ({ ...prev, webp: blob }));
-      } else {
-        blob = await createGif(videoUrl, recipientMessage, setExportProgress);
-        setCache((prev) => ({ ...prev, gif: blob }));
-      }
-
-      return blob;
-    } catch (err) {
-      console.error(`${format} export failed:`, err);
-
-      const rawMessage = err instanceof Error ? err.message : String(err);
-      const isWasmError =
-        /WebAssembly|wasm|CompileError|magic word|Aborted\(/i.test(rawMessage);
-
-      let friendlyMessage: string;
-      if (format === "webp" && isWasmError) {
-        friendlyMessage = "Animated WebP is temporarily unavailable. Try GIF or MP4 instead.";
-      } else if (format === "gif" && isWasmError) {
-        friendlyMessage = "GIF export is temporarily unavailable. Try WebP or MP4 instead.";
-      } else if (format === "mp4") {
-        friendlyMessage = rawMessage.startsWith("Couldn't") || rawMessage.startsWith("This video")
-          ? rawMessage
-          : "Couldn't prepare MP4. Please try again.";
-      } else {
-        friendlyMessage = `Couldn't prepare ${format.toUpperCase()}. Try a different format.`;
-      }
-
-      setErrors((prev) => ({ ...prev, [format]: friendlyMessage }));
-      toast.error(friendlyMessage);
-      return null;
-    } finally {
-      setExporting(null);
-      setExportProgress(0);
-      setExportStage(null);
-    }
-  };
-
-  const handleDownload = async (format: ExportFormat) => {
-    const blob = await ensureBlob(format);
-    if (!blob) return;
-    await saveOrShare(blob, format);
-  };
-
-  const shareUrl = videoUrl;
+  /** Best video to share right now: the final one, or the original if rendering failed. */
+  const shareKey: BlobKey = finalUrl ? "mp4" : "original";
+  const shareUrl = finalUrl ?? videoUrl;
 
   const handleCopyLink = async () => {
     try {
@@ -230,43 +265,32 @@ export function ResultView({ videoUrl, recipientMessage, onCreateAnother }: Resu
     );
   const handleEmail = () => {
     const mailto = `mailto:?subject=${encodeURIComponent("My GifSpark animation")}&body=${encodeURIComponent(`${SHARE_TEXT}\n\n${shareUrl}`)}`;
-    if (isNativeApp()) {
-      openExternal(mailto);
-    } else {
-      window.location.href = mailto;
-    }
+    if (isNativeApp()) openExternal(mailto);
+    else window.location.href = mailto;
   };
 
-  /** Save MP4 to device (Instagram supports MP4 natively for Reels/Stories). */
+  /** Save the video to the device (Instagram supports MP4 natively for Reels/Stories). */
   const handleInstagram = async () => {
-    const blob = await ensureBlob("mp4");
-    if (blob) {
-      if (isNativeApp()) {
-        await saveToDevice(blob, filenameFor("mp4"));
-      } else {
-        downloadBlob(blob, filenameFor("mp4"));
-      }
-    }
+    const blob = await ensureBlob(shareKey);
+    if (!blob) return;
+    const filename = filenameFor("mp4", shareKey === "original");
+    if (isNativeApp()) await saveToDevice(blob, filename);
+    else downloadBlob(blob, filename);
     toast("Saved! Now upload it to Instagram", {
       description: "Open Instagram and post your video as a Reel or Story.",
     });
   };
 
-  const shareBlob = async (blob: Blob, format: ExportFormat) => {
-    const filename = filenameFor(format);
-    const mime = MIME_BY_FORMAT[format];
+  const shareBlob = async (blob: Blob, key: BlobKey) => {
+    const format = formatOf(key);
+    const filename = filenameFor(format, key === "original");
     if (isNativeApp()) {
-      const ok = await nativeShare({
-        blob,
-        filename,
-        title: "GifSpark animation",
-        text: SHARE_TEXT,
-      });
+      const ok = await nativeShare({ blob, filename, title: "GifSpark animation", text: SHARE_TEXT });
       if (!ok) await handleCopyLink();
       return;
     }
     try {
-      const file = new File([blob], filename, { type: mime });
+      const file = new File([blob], filename, { type: MIME_BY_FORMAT[format] });
       if (navigator.canShare?.({ files: [file] })) {
         await navigator.share({ files: [file], title: "GifSpark animation", text: SHARE_TEXT });
       } else if (navigator.share) {
@@ -279,27 +303,22 @@ export function ResultView({ videoUrl, recipientMessage, onCreateAnother }: Resu
     }
   };
 
-  /** Native share entry point — uses MP4 (universal compatibility, no encoding wait). */
   const handleNativeShare = async () => {
-    const blob = await ensureBlob("mp4");
-    if (blob) await shareBlob(blob, "mp4");
+    const blob = await ensureBlob(shareKey);
+    if (blob) await shareBlob(blob, shareKey);
   };
 
-  const canNativeShare =
-    isNativeApp() || (typeof navigator !== "undefined" && "share" in navigator);
+  const canNativeShare = isNativeApp() || (typeof navigator !== "undefined" && "share" in navigator);
+  const busy = !!exporting || rendering;
 
-  const exportLabel = (format: ExportFormat, base: string) => {
-    if (exporting === format) {
-      if (format === "mp4") {
-        if (exportStage && exportProgress > 0 && exportProgress < 100) {
-          return `${exportStage} ${exportProgress}%`;
-        }
-        return exportStage ?? "Downloading…";
-      }
-      return `Encoding ${format.toUpperCase()}… ${exportProgress}%`;
-    }
-    return base;
+  const videoLabel = hasMusic ? "Download video with music" : "Download video";
+  const exportLabel = (key: BlobKey, base: string) => {
+    if (exporting !== key) return base;
+    if (key === "mp4" || key === "original") return "Downloading…";
+    return `Encoding ${key.toUpperCase()}… ${exportProgress}%`;
   };
+  const spinnerOr = (key: BlobKey) =>
+    exporting === key ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />;
 
   return (
     <div className="max-w-lg mx-auto space-y-6">
@@ -311,7 +330,12 @@ export function ResultView({ videoUrl, recipientMessage, onCreateAnother }: Resu
         </div>
       )}
 
-      {/* MP4 preview */}
+      {/* Rendering status for screen readers (history items render here, not in the progress overlay) */}
+      <p role="status" aria-live="polite" className="sr-only">
+        {rendering ? "Adding music and greeting…" : finalReady && needsFinalRender(result) ? "Music and greeting added." : ""}
+      </p>
+
+      {/* Preview */}
       <div className="relative rounded-2xl overflow-hidden shadow-2xl border border-primary/10 bg-muted min-h-[200px] flex items-center justify-center">
         {videoReady && !videoError && (
           <span className="absolute top-2 left-2 z-10 inline-flex items-center gap-1 rounded-full bg-background/85 backdrop-blur px-2 py-0.5 text-[10px] font-medium text-foreground border border-border shadow-sm">
@@ -324,10 +348,12 @@ export function ResultView({ videoUrl, recipientMessage, onCreateAnother }: Resu
           <>
             <video
               ref={videoRef}
-              src={videoUrl}
+              src={previewSrc}
+              data-testid="result-video"
+              data-final={finalReady ? "true" : "false"}
               autoPlay
               loop
-              muted
+              muted={muted}
               playsInline
               preload="auto"
               onLoadedData={() => setVideoReady(true)}
@@ -343,104 +369,105 @@ export function ResultView({ videoUrl, recipientMessage, onCreateAnother }: Resu
           </>
         ) : (
           <div className="p-6 text-center space-y-2">
-            <p className="text-sm text-destructive font-medium">
-              Couldn't load preview
-            </p>
+            <p className="text-sm text-destructive font-medium">Couldn't load preview</p>
             <p className="text-xs text-muted-foreground">
               The video link may have expired. Try creating a new one.
             </p>
           </div>
         )}
 
-        {videoReady && !videoError && recipientMessage?.trim() && (
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex justify-center px-4 pb-4 pt-10 bg-gradient-to-t from-black/65 via-black/25 to-transparent">
-            <p
-              className="text-center font-bold text-white text-lg sm:text-xl leading-tight tracking-tight break-words max-w-full"
-              style={{ textShadow: "0 2px 8px rgba(0,0,0,0.6), 0 1px 2px rgba(0,0,0,0.8)" }}
-            >
-              {recipientMessage.trim()}
-            </p>
-          </div>
+        {/* Same pixels as the final MP4, shown until the final file is ready */}
+        {videoReady && !videoError && overlayPreviewUrl && (
+          <img
+            src={overlayPreviewUrl}
+            alt=""
+            aria-hidden
+            className="pointer-events-none absolute inset-0 z-10 h-full w-full"
+          />
+        )}
+
+        {/* Sound toggle: video always starts muted, never autoplays with sound */}
+        {videoReady && !videoError && finalReady && hasMusic && (
+          <button
+            type="button"
+            onClick={toggleSound}
+            aria-pressed={!muted}
+            aria-label={muted ? "Turn sound on" : "Turn sound off"}
+            className="absolute bottom-2 right-2 z-20 inline-flex items-center gap-1.5 rounded-full bg-background/90 backdrop-blur px-3 py-1.5 text-xs font-medium text-foreground border border-border shadow-sm hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {muted ? <VolumeX className="h-4 w-4" aria-hidden /> : <Volume2 className="h-4 w-4" aria-hidden />}
+            <span>{muted ? "Sound off" : "Sound on"}</span>
+          </button>
+        )}
+
+        {rendering && videoReady && (
+          <span className="absolute top-2 right-2 z-10 inline-flex items-center gap-1 rounded-full bg-background/85 backdrop-blur px-2 py-0.5 text-[10px] font-medium text-foreground border border-border shadow-sm">
+            <Loader2 className="h-3 w-3 animate-spin text-primary" aria-hidden />
+            Adding music and greeting…
+          </span>
         )}
       </div>
 
-      {/* Download buttons */}
+      {hasMusic && finalReady && (
+        <p className="text-[11px] text-muted-foreground text-center -mt-3">
+          <Link to={MUSIC_CREDITS_PATH} className="underline underline-offset-2 hover:text-foreground">
+            {MUSIC_CREDIT_SHORT}
+          </Link>
+        </p>
+      )}
+
+      {/* Render failed → offer the original, clearly labelled */}
+      {renderError && !rendering && (
+        <div
+          role="alert"
+          className="rounded-xl border border-destructive/20 bg-destructive/5 p-4 text-sm text-foreground space-y-3"
+        >
+          <div className="flex gap-2">
+            <AlertCircle className="h-4 w-4 text-destructive shrink-0 mt-0.5" aria-hidden />
+            <p>{renderError}</p>
+          </div>
+          <div className="flex flex-col sm:flex-row gap-2">
+            <Button variant="outline" size="sm" className="gap-2" onClick={() => handleDownload("original")} disabled={busy || videoError}>
+              {spinnerOr("original")}
+              {exportLabel("original", "Download original video (no music or greeting)")}
+            </Button>
+            <Button variant="ghost" size="sm" className="gap-2" onClick={runRender} disabled={busy}>
+              <RefreshCw className="h-4 w-4" aria-hidden />
+              Try again
+            </Button>
+          </div>
+          {errors.original && <p className="text-[11px] text-destructive">{errors.original}</p>}
+        </div>
+      )}
+
+      {/* Downloads */}
       <div className="space-y-2.5">
         <Button
-          onClick={() => handleDownload("webp")}
-          disabled={!!exporting || videoError}
+          onClick={() => handleDownload("mp4")}
+          disabled={busy || videoError || !finalReady}
           className="w-full gap-2"
           size="lg"
         >
-          {exporting === "webp" ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            <Download className="h-4 w-4" />
-          )}
-          {exportLabel("webp", "Download Animated WebP")}
+          {rendering ? <Loader2 className="h-4 w-4 animate-spin" /> : spinnerOr("mp4")}
+          {rendering ? "Adding music and greeting…" : exportLabel("mp4", videoLabel)}
         </Button>
+        {errors.mp4 && <p className="text-[11px] text-destructive text-center">{errors.mp4}</p>}
 
-        {errors.webp && (
-          <p className="text-[11px] text-destructive text-center">{errors.webp}</p>
-        )}
-
-        <Button
-          variant="outline"
-          onClick={() => handleDownload("gif")}
-          disabled={!!exporting || videoError}
-          className="w-full gap-2"
-        >
-          {exporting === "gif" ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            <Download className="h-4 w-4" />
-          )}
-          {exportLabel("gif", "Download GIF")}
-        </Button>
-
-        {errors.gif && (
-          <p className="text-[11px] text-destructive text-center">{errors.gif}</p>
-        )}
-
-        {/* MP4 — collapsed under more format options */}
-        {!showMoreFormats ? (
-          <button
-            type="button"
-            onClick={() => setShowMoreFormats(true)}
-            className="w-full text-xs text-muted-foreground hover:text-foreground transition-colors inline-flex items-center justify-center gap-1 pt-1"
-          >
-            <ChevronDown className="h-3 w-3" />
-            More format options
-          </button>
-        ) : (
-          <div className="pt-1 space-y-1.5">
-            <Button
-              variant="ghost"
-              onClick={() => handleDownload("mp4")}
-              disabled={!!exporting || videoError}
-              className="w-full gap-2 text-muted-foreground hover:text-foreground"
-              size="sm"
-            >
-              {exporting === "mp4" ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Download className="h-4 w-4" />
-              )}
-              {exportLabel("mp4", "Download MP4")}
-            </Button>
-            {hasMessage && (
-              <p className="text-[11px] text-muted-foreground text-center px-2 leading-snug">
-                Note: the MP4 won't include your optional message overlay.
-              </p>
-            )}
-            {errors.mp4 && (
-              <p className="text-[11px] text-destructive text-center">{errors.mp4}</p>
-            )}
-          </div>
-        )}
+        <div className="grid grid-cols-2 gap-2">
+          <Button variant="outline" onClick={() => handleDownload("webp")} disabled={busy || videoError} className="gap-2">
+            {spinnerOr("webp")}
+            {exportLabel("webp", "Animated WebP")}
+          </Button>
+          <Button variant="outline" onClick={() => handleDownload("gif")} disabled={busy || videoError} className="gap-2">
+            {spinnerOr("gif")}
+            {exportLabel("gif", "GIF")}
+          </Button>
+        </div>
+        {errors.webp && <p className="text-[11px] text-destructive text-center">{errors.webp}</p>}
+        {errors.gif && <p className="text-[11px] text-destructive text-center">{errors.gif}</p>}
 
         <p className="text-[11px] text-muted-foreground text-center pt-1.5">
-          WebP is smaller and includes your message. GIF is for legacy compatibility.
+          The video has {hasMusic ? "music and " : ""}your greeting. WebP and GIF loop silently (no sound) with the same greeting.
         </p>
       </div>
 
@@ -459,7 +486,7 @@ export function ResultView({ videoUrl, recipientMessage, onCreateAnother }: Resu
             {canNativeShare && (
               <button
                 onClick={handleNativeShare}
-                disabled={!!exporting}
+                disabled={busy}
                 className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50"
                 aria-label="More share options"
               >
@@ -470,16 +497,16 @@ export function ResultView({ videoUrl, recipientMessage, onCreateAnother }: Resu
           </div>
 
           <div className="grid grid-cols-3 sm:grid-cols-6 gap-3">
-            <ShareIconButton label="WhatsApp" onClick={handleWhatsApp} icon={<WhatsAppIcon />} />
-            <ShareIconButton label="Facebook" onClick={handleFacebook} icon={<FacebookIcon />} />
-            <ShareIconButton label="X" onClick={handleX} icon={<XIcon />} />
-            <ShareIconButton label="Instagram" onClick={handleInstagram} icon={<InstagramIcon />} />
-            <ShareIconButton label="Email" onClick={handleEmail} icon={<Mail className="h-4 w-4" />} />
-            <ShareIconButton label="Copy link" onClick={handleCopyLink} icon={<LinkIcon className="h-4 w-4" />} />
+            <ShareIconButton label="WhatsApp" onClick={handleWhatsApp} icon={<WhatsAppIcon />} disabled={rendering} />
+            <ShareIconButton label="Facebook" onClick={handleFacebook} icon={<FacebookIcon />} disabled={rendering} />
+            <ShareIconButton label="X" onClick={handleX} icon={<XIcon />} disabled={rendering} />
+            <ShareIconButton label="Instagram" onClick={handleInstagram} icon={<InstagramIcon />} disabled={busy} />
+            <ShareIconButton label="Email" onClick={handleEmail} icon={<Mail className="h-4 w-4" />} disabled={rendering} />
+            <ShareIconButton label="Copy link" onClick={handleCopyLink} icon={<LinkIcon className="h-4 w-4" />} disabled={rendering} />
           </div>
 
           <p className="text-[11px] text-muted-foreground text-center pt-1">
-            Sharing uses MP4 — works in iMessage, WhatsApp, X, and Instagram.
+            Sharing uses the MP4 video — works in iMessage, WhatsApp, X, and Instagram.
           </p>
         </div>
       )}
@@ -491,16 +518,19 @@ function ShareIconButton({
   label,
   icon,
   onClick,
+  disabled,
 }: {
   label: string;
   icon: React.ReactNode;
   onClick: () => void;
+  disabled?: boolean;
 }) {
   return (
     <button
       onClick={onClick}
       aria-label={label}
-      className="group flex flex-col items-center gap-1.5 focus:outline-none"
+      disabled={disabled}
+      className="group flex flex-col items-center gap-1.5 focus:outline-none disabled:opacity-50"
     >
       <span className="h-11 w-11 rounded-full border border-border bg-background flex items-center justify-center text-foreground/80 group-hover:bg-primary group-hover:text-primary-foreground group-hover:border-primary transition-colors shadow-sm">
         {icon}

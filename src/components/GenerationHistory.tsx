@@ -17,10 +17,12 @@ import { formatDistanceToNow } from "date-fns";
 import { Sparkles, Trash2 } from "lucide-react";
 import { getSessionGenerationIds, removeSessionGenerationId } from "@/lib/sessionGenerations";
 import { useAuth } from "@/hooks/useAuth";
+import { normalizeAudioStyle } from "@/lib/music";
+import type { GenerationResult } from "@/lib/finalVideo";
 import { useToast } from "@/hooks/use-toast";
 
 interface GenerationHistoryProps {
-  onSelect: (generation: { videoUrl: string; recipientMessage: string | null }) => void;
+  onSelect: (generation: GenerationResult) => void;
 }
 
 export function GenerationHistory({ onSelect }: GenerationHistoryProps) {
@@ -101,8 +103,12 @@ export function GenerationHistory({ onSelect }: GenerationHistoryProps) {
                 onClick={() =>
                   gen.video_url &&
                   onSelect({
+                    generationId: gen.id,
                     videoUrl: gen.video_url,
                     recipientMessage: gen.recipient_name,
+                    audioStyle: normalizeAudioStyle(gen.audio_style),
+                    finalUrl: null,
+                    renderError: null,
                   })
                 }
               >
