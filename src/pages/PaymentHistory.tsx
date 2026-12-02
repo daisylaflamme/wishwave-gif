@@ -72,7 +72,7 @@ export default function PaymentHistory() {
                       {new Date(p.created_at).toLocaleString()} · +{p.credits_added} credits
                     </div>
                     {p.stripe_session_id && (
-                      <div className="text-[10px] text-muted-foreground/60 break-all mt-0.5">
+                      <div className="text-xs text-muted-foreground break-all mt-0.5">
                         Ref: {p.stripe_session_id}
                       </div>
                     )}
@@ -96,13 +96,13 @@ export default function PaymentHistory() {
 function StatusIcon({ status }: { status: string }) {
   if (status === "completed")
     return (
-      <span className="flex items-center gap-1 text-xs text-green-600">
+      <span className="flex items-center gap-1 text-xs text-green-700">
         <CheckCircle2 className="h-3.5 w-3.5" /> Completed
       </span>
     );
   if (status === "pending")
     return (
-      <span className="flex items-center gap-1 text-xs text-amber-600">
+      <span className="flex items-center gap-1 text-xs text-amber-700">
         <Clock className="h-3.5 w-3.5" /> Pending
       </span>
     );

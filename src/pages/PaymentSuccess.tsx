@@ -92,7 +92,7 @@ export default function PaymentSuccess() {
 
         {phase === "timeout" && (
           <>
-            <AlertCircle className="h-12 w-12 mx-auto text-amber-500" />
+            <AlertCircle className="h-12 w-12 mx-auto text-amber-600" />
             <h1 className="text-2xl font-bold">Payment received</h1>
             <p className="text-sm text-muted-foreground">
               Your payment was received. Credits may take a moment to appear. Please refresh, or
@@ -113,7 +113,7 @@ export default function PaymentSuccess() {
         )}
 
         {sessionId && (
-          <p className="text-[10px] text-muted-foreground/60 break-all pt-2">
+          <p className="text-xs text-muted-foreground break-all pt-2">
             Reference: {sessionId}
           </p>
         )}
