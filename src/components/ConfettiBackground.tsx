@@ -19,7 +19,8 @@ export function ConfettiBackground() {
   }, []);
 
   return (
-    <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
+    // Decorative only; hidden for screen readers and for people who prefer reduced motion.
+    <div className="fixed inset-0 pointer-events-none overflow-hidden z-0 motion-reduce:hidden" aria-hidden="true">
       {particles.map((p) => (
         <div
           key={p.id}
