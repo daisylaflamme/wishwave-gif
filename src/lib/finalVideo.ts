@@ -2,6 +2,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { renderOverlayPng, sanitizeMessage } from "@/lib/greetingOverlay";
 import { normalizeAudioStyle, type AudioStyle } from "@/lib/music";
 import { fetchVideoBlob, loadVideo } from "@/lib/videoSource";
+import { functionErrorBody } from "@/lib/functionError";
 
 export interface GenerationResult {
   generationId: string | null;
@@ -57,13 +58,8 @@ async function invokeRenderFinal(generationId: string): Promise<RenderFinalResul
   const { data, error } = await supabase.functions.invoke("render-final", { body: { generationId } });
   if (error) {
     // Non-2xx: the function still sends a JSON body (e.g. 409 overlay_missing).
-    const ctx = (error as { context?: Response }).context;
-    try {
-      const body = await ctx?.json();
-      if (body?.status === "fallback") return body;
-    } catch {
-      /* fall through */
-    }
+    const body = await functionErrorBody(error);
+    if (body?.status === "fallback") return body as RenderFinalResult;
     throw error;
   }
   return data as RenderFinalResult;

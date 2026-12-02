@@ -1,6 +1,9 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { buildCustomAction, buildPrompt, MOTION_CONFIG, validateCustomPrompt } from "./prompt.ts";
+import { failAndRefund, REFUNDED_MESSAGES, type RefundClient, type RefundReason } from "../_shared/refund.ts";
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -11,6 +14,9 @@ serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
+
+  // Set once the credit has been taken, so any later failure can give it back (once).
+  let refund: ((reason: RefundReason) => Promise<boolean>) | null = null;
 
   try {
     // --- Authenticate caller ---
@@ -43,7 +49,8 @@ serve(async (req) => {
       });
     }
 
-    const { imageUrl, motionStyle, frameStyle, customPrompt } = await req.json();
+    const { imageUrl, motionStyle, frameStyle, customPrompt, generationId } = await req.json();
+    const validGenerationId = typeof generationId === "string" && UUID_RE.test(generationId) ? generationId : null;
 
     if (!imageUrl || typeof imageUrl !== "string") {
       return new Response(JSON.stringify({ error: "imageUrl is required" }), {
@@ -95,11 +102,22 @@ serve(async (req) => {
       });
     }
     if (!consumed) {
-      return new Response(JSON.stringify({ error: "You're out of GIF credits. Please buy more to continue." }), {
+      return new Response(JSON.stringify({ error: "You're out of GIF credits. Please buy more to continue.", outOfCredits: true }), {
         status: 402,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
+
+    // From here on the credit is taken. With a generation id the refund is idempotent
+    // (status-guarded); old clients without one keep the previous direct refund.
+    refund = async (reason) => {
+      if (validGenerationId) {
+        return failAndRefund(serviceClient as unknown as RefundClient, { generationId: validGenerationId, userId, reason });
+      }
+      const { error: refundErr } = await serviceClient.rpc("refund_credit", { _user_id: userId });
+      if (refundErr) console.error("refund_credit error:", refundErr);
+      return !refundErr;
+    };
 
     const prompt = buildPrompt(selectedMotion, selectedFrame, customAction);
     console.log(`runway-generate: motionStyle=${motionStyle} frameStyle=${selectedFrame} → using=${selectedMotion} promptLen=${prompt.length}`);
@@ -125,14 +143,13 @@ serve(async (req) => {
       console.error("Runway API error:", response.status, errorText);
 
       // Refund the credit since generation didn't actually happen
-      const { error: refundErr } = await serviceClient.rpc("refund_credit", { _user_id: userId });
-      if (refundErr) console.error("refund_credit error:", refundErr);
+      await refund("runway_rejected");
 
       const lowered = errorText.toLowerCase();
       const isProviderOutOfCredits = lowered.includes("credit");
       const userMessage = isProviderOutOfCredits
         ? "Our animation service is temporarily unavailable. Your credit has been refunded — please try again shortly."
-        : "Video generation failed. Your credit has been refunded — please try again with a different photo.";
+        : REFUNDED_MESSAGES.runway_rejected;
 
       // Return 200 with structured error so the frontend doesn't treat it as a runtime crash
       return new Response(
@@ -148,6 +165,13 @@ serve(async (req) => {
     });
   } catch (error) {
     console.error("Error in runway-generate:", error);
+    // Credit already taken (e.g. Runway unreachable)? Give it back.
+    if (refund && (await refund("unexpected_error"))) {
+      return new Response(JSON.stringify({ error: REFUNDED_MESSAGES.unexpected_error, refunded: true }), {
+        status: 500,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
     return new Response(JSON.stringify({ error: error instanceof Error ? error.message : "Unknown error" }), {
       status: 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },

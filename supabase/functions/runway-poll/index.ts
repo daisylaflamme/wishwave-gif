@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { failAndRefund, REFUNDED_MESSAGES, type RefundClient } from "../_shared/refund.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -119,12 +120,15 @@ serve(async (req) => {
     if (userErr || !userData?.user) return jsonResponse({ error: "Unauthorized" }, 401);
     const userId = userData.user.id;
 
-    const { jobId, generationId } = await req.json();
+    // abandon: the app's last poll after its 5-minute limit — finish if Runway is done, otherwise stop + refund.
+    const { jobId, generationId, abandon } = await req.json();
     if (!jobId || typeof jobId !== "string") {
       return jsonResponse({ error: "jobId is required" }, 400);
     }
 
     const admin = createClient(SUPABASE_URL, SERVICE_ROLE);
+    const refund = (reason: "runway_failed" | "save_failed" | "timed_out") =>
+      failAndRefund(admin as unknown as RefundClient, { generationId, userId, reason, jobId });
 
     // Verify the generation belongs to the caller before doing anything else.
     if (!generationId || typeof generationId !== "string") {
@@ -169,15 +173,14 @@ serve(async (req) => {
         persistedUrl = persisted.signedUrl;
       } catch (e) {
         console.error("runway-poll: persistence failed:", e);
-        // Mark as failed so the client doesn't keep polling forever.
-        await admin
-          .from("generations")
-          .update({ status: "failed", runway_job_id: jobId })
-          .eq("id", generationId);
-        return jsonResponse(
-          { error: "We generated your video but couldn't save it. Please try again." },
-          500,
-        );
+        // Mark as failed (so the client stops polling) and give the credit back.
+        const refunded = await refund("save_failed");
+        return jsonResponse({
+          status: "FAILED",
+          videoUrl: null,
+          refunded,
+          error: refunded ? REFUNDED_MESSAGES.save_failed : "We generated your video but couldn't save it. Please try again.",
+        });
       }
 
       const { error: updateErr } = await admin
@@ -197,13 +200,36 @@ serve(async (req) => {
     }
 
     // --- On Runway failure ---
-    if (data.status === "FAILED") {
-      await admin
-        .from("generations")
-        .update({ status: "failed", runway_job_id: jobId })
-        .eq("id", generationId);
+    if (data.status === "FAILED" || data.status === "CANCELLED") {
+      const refunded = await refund("runway_failed");
       await deleteOriginalImage(admin, generationId);
-      return jsonResponse({ status: "FAILED", videoUrl: null, progress: data.progress || 0 });
+      return jsonResponse({
+        status: "FAILED",
+        videoUrl: null,
+        progress: data.progress || 0,
+        refunded,
+        error: refunded ? REFUNDED_MESSAGES.runway_failed : "Video generation failed. Try with a different photo.",
+      });
+    }
+
+    // --- The app gave up waiting: cancel the Runway task (best effort) and refund ---
+    if (abandon === true) {
+      try {
+        await fetch(`https://api.dev.runwayml.com/v1/tasks/${encodeURIComponent(jobId)}`, {
+          method: "DELETE",
+          headers: { Authorization: `Bearer ${RUNWAY_API_KEY}`, "X-Runway-Version": "2024-11-06" },
+        });
+      } catch {
+        // ignore: the refund below doesn't depend on the cancel succeeding
+      }
+      const refunded = await refund("timed_out");
+      await deleteOriginalImage(admin, generationId);
+      return jsonResponse({
+        status: "ABANDONED",
+        videoUrl: null,
+        refunded,
+        error: refunded ? REFUNDED_MESSAGES.timed_out : "Video generation timed out",
+      });
     }
 
     // --- Still in progress ---
