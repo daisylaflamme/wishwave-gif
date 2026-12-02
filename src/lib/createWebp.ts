@@ -1,7 +1,7 @@
 /**
  * Animated WebP encoder.
  *
- * Frame extraction mirrors createGif.ts (same downscale, same overlay text)
+ * Frame extraction mirrors createGif.ts (same downscale; greeting drawn by the shared greetingOverlay renderer)
  * so output dimensions and look match. Per-frame encoding uses @jsquash/webp
  * (WASM, lazy-loaded). Frames are then muxed into an animated WebP file
  * (RIFF/WEBP/VP8X+ANIM+ANMF) by hand — the spec is small and stable.
@@ -10,6 +10,9 @@
  * canvas freeze on mobile, and no gif.js worker setup overhead.
  */
 
+import { drawGreeting, sanitizeMessage } from "./greetingOverlay";
+import { fetchVideoBlob } from "./videoSource";
+
 const WEBP_FPS = 12;
 const WEBP_DURATION_SECONDS = 5;
 const FRAME_DELAY_MS = Math.round(1000 / WEBP_FPS);
@@ -17,93 +20,6 @@ const TOTAL_FRAMES = WEBP_DURATION_SECONDS * WEBP_FPS;
 const MAX_WIDTH = 512;
 const WEBP_QUALITY = 75;
 
-async function fetchVideoBlob(videoUrl: string): Promise<string> {
-  // Supabase signed URLs and same-origin URLs can be fetched directly.
-  // Legacy Runway CDN URLs (from old generations) still need the proxy.
-  const isSupabaseUrl = videoUrl.includes("/storage/v1/object/");
-  const isLegacyRunwayUrl = !isSupabaseUrl;
-
-  let response: Response;
-  if (isLegacyRunwayUrl) {
-    response = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/video-proxy`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
-        Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
-      },
-      body: JSON.stringify({ url: videoUrl }),
-    });
-  } else {
-    response = await fetch(videoUrl);
-  }
-
-  if (!response.ok) {
-    let message = `Failed to fetch video: ${response.status}`;
-    try {
-      const data = await response.clone().json();
-      if (data?.expired || response.status === 410) {
-        message = "This video link has expired. Please regenerate from a fresh creation.";
-      } else if (data?.error) {
-        message = data.error;
-      }
-    } catch {
-      if (response.status === 401 || response.status === 403 || response.status === 410) {
-        message = "This video link has expired. Please regenerate from a fresh creation.";
-      }
-    }
-    throw new Error(message);
-  }
-
-  const blob = await response.blob();
-  return URL.createObjectURL(blob);
-}
-
-function drawOverlayText(
-  ctx: CanvasRenderingContext2D,
-  text: string,
-  width: number,
-  height: number,
-) {
-  const fontSize = Math.round(height * 0.065);
-  ctx.font = `700 ${fontSize}px 'DejaVu Sans', Arial, sans-serif`;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-
-  const maxWidth = width - 40;
-  const words = text.trim().split(/\s+/);
-  const lines: string[] = [];
-  let currentLine = "";
-
-  for (const word of words) {
-    const candidate = currentLine ? `${currentLine} ${word}` : word;
-    if (ctx.measureText(candidate).width <= maxWidth) {
-      currentLine = candidate;
-    } else {
-      if (currentLine) lines.push(currentLine);
-      currentLine = word;
-    }
-  }
-  if (currentLine) lines.push(currentLine);
-
-  const lineHeight = fontSize * 1.3;
-  const blockHeight = lines.length * lineHeight + 20;
-  const boxY = height - blockHeight - 12;
-
-  ctx.fillStyle = "rgba(0, 0, 0, 0.4)";
-  ctx.fillRect(10, boxY, width - 20, blockHeight);
-
-  ctx.fillStyle = "#ffffff";
-  ctx.shadowColor = "rgba(0, 0, 0, 0.5)";
-  ctx.shadowBlur = 6;
-
-  const startY = boxY + blockHeight / 2 - ((lines.length - 1) * lineHeight) / 2;
-  lines.forEach((line, i) => {
-    ctx.fillText(line, width / 2, startY + i * lineHeight, maxWidth);
-  });
-
-  ctx.shadowBlur = 0;
-}
 
 const yieldToMain = () =>
   new Promise<void>((resolve) => {
@@ -309,7 +225,7 @@ export async function createWebp(
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "low";
 
-    const normalizedText = overlayText?.trim() ?? "";
+    const normalizedText = sanitizeMessage(overlayText);
     const hasOverlay = normalizedText.length > 0;
 
     // Lazy-load the encoder so its WASM only ships when the user asks for WebP.
@@ -340,7 +256,7 @@ export async function createWebp(
       });
 
       ctx.drawImage(video, 0, 0, width, height);
-      if (hasOverlay) drawOverlayText(ctx, normalizedText, width, height);
+      if (hasOverlay) drawGreeting(ctx, normalizedText, width, height);
 
       const imageData = ctx.getImageData(0, 0, width, height);
       const encoded = await encodeWebp(imageData, { quality: WEBP_QUALITY });
