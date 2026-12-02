@@ -103,7 +103,7 @@ Open `android/app/src/main/AndroidManifest.xml`.
 
 Currently the Lovable Cloud OAuth allowlist accepts your Lovable / custom domains automatically. The native flow uses a different bridge:
 
-- The native app opens `https://gifspark.lovable.app/auth?native=1` in the system browser.
+- The native app opens `https://gifspark.app/auth?native=1` in the system browser.
 - That web page completes Google sign-in normally (using your already-allowlisted web origin).
 - Once signed in, the page emits a `gifspark://auth/callback#access_token=…&refresh_token=…` URL.
 - The OS opens the native app via the custom scheme; the app calls `supabase.auth.setSession(...)` and you're signed in.

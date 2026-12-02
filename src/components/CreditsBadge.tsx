@@ -13,12 +13,14 @@ import { useCredits } from "@/hooks/useCredits";
 import { useAuth } from "@/hooks/useAuth";
 import { isNativeApp, openExternal } from "@/lib/platform";
 import { PromoCodeModal } from "@/components/PromoCodeModal";
+import { SITE_URL } from "@/lib/site";
 
 interface CreditsBadgeProps {
-  onBuyClick: () => void;
+  /** Web only: opens the pricing dialog. The native app shows "Manage" instead. */
+  onBuyClick?: () => void;
 }
 
-const WEB_MANAGE_URL = "https://gifspark.lovable.app";
+const WEB_MANAGE_URL = SITE_URL;
 
 export function CreditsBadge({ onBuyClick }: CreditsBadgeProps) {
   const { credits, loading } = useCredits();
@@ -45,6 +47,9 @@ export function CreditsBadge({ onBuyClick }: CreditsBadgeProps) {
           <Zap className="h-3.5 w-3.5 text-primary" />
           {label}
         </div>
+        {/* Promo codes unlock credits outside in-app purchase, which the App Store doesn't allow
+            (guideline 3.1.1), so they are web-only. */}
+        {!native && (
         <Button
           size="sm"
           variant="ghost"
@@ -55,6 +60,7 @@ export function CreditsBadge({ onBuyClick }: CreditsBadgeProps) {
           <Gift className="h-3.5 w-3.5" />
           <span className="hidden sm:inline">Redeem</span>
         </Button>
+        )}
         {native ? (
           <Button
             size="sm"
@@ -65,7 +71,7 @@ export function CreditsBadge({ onBuyClick }: CreditsBadgeProps) {
             <ExternalLink className="h-3.5 w-3.5" />
             Manage
           </Button>
-        ) : (
+        ) : onBuyClick ? (
           <Button
             size="sm"
             variant="outline"
@@ -75,7 +81,7 @@ export function CreditsBadge({ onBuyClick }: CreditsBadgeProps) {
             <Plus className="h-3.5 w-3.5" />
             Buy more
           </Button>
-        )}
+        ) : null}
       </div>
 
       <PromoCodeModal open={promoOpen} onOpenChange={setPromoOpen} />

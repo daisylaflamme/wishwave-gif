@@ -15,4 +15,4 @@ Allow: /
 Disallow: /auth
 Disallow: /payment-success
 
-Sitemap: https://gifspark.lovable.app/sitemap.xml
+Sitemap: https://gifspark.app/sitemap.xml

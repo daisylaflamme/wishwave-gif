@@ -21,6 +21,8 @@ const config: CapacitorConfig = {
   appId: 'app.lovable.5f66f100340b4e2486858eadea090d4c',
   appName: 'gifspark',
   webDir: 'dist',
+  // Let people pinch-zoom the app (accessibility, WCAG 1.4.4). Capacitor's default is false.
+  zoomEnabled: true,
   ...(serverUrl
     ? {
         server: {
