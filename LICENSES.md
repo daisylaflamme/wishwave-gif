@@ -23,4 +23,4 @@ http://creativecommons.org/licenses/by/4.0/
 
 License: <http://creativecommons.org/licenses/by/4.0/>
 
-Changes made: a 5-second excerpt is trimmed (Pinball Spring from 0:17, Carefree from 0:00), its level adjusted and a short fade added, then mixed under the generated video. Settings are in `render-worker/tracks.json`.
+Changes made: a 5-second excerpt is trimmed (Pinball Spring from 0:17, Carefree from 0:00), its level set to about -16 LUFS and a short fade added, then mixed under the generated video. Settings are in `render-worker/tracks.json`.

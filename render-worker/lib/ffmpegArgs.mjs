@@ -75,7 +75,8 @@ export function buildFfmpegArgs({ input, output, overlay = null, audioStyle, dur
   if (track) {
     args.push(
       "-metadata", `comment=${creditText(config, audioStyle)}`,
-      "-metadata:s:a:0", `title=${creditLines(config, audioStyle)[0]}`,
+      // MP4 has no per-track title; the track name lives in the handler name.
+      "-metadata:s:a:0", `handler_name=${creditLines(config, audioStyle)[0]}`,
     );
   }
 

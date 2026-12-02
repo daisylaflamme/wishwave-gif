@@ -4,7 +4,7 @@ A small Cloud Run service that turns the raw Runway MP4 into the final MP4:
 
 - burns in the greeting (a transparent PNG the app draws with `src/lib/greetingOverlay.ts`)
 - mixes in a 5-second music excerpt (`tracks.json`, files in `audio/`)
-- writes the CC BY 4.0 credit into the MP4 metadata (container `comment` and the audio stream's `title`). There's no credit when there's no music.
+- writes the CC BY 4.0 credit into the MP4 metadata (container `comment`, and the audio track's handler name). There's no credit when there's no music.
 
 It's called **only** by the `render-final` Supabase Edge Function, which checks that the caller owns the generation and gives the worker short-lived signed Storage URLs. The worker never sees Supabase keys or user ids.
 

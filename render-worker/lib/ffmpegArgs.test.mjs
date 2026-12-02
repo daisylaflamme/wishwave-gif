@@ -15,13 +15,13 @@ describe("buildFfmpegArgs", () => {
     expect(graph).toContain("[1:v][0:v]scale2ref=w=iw:h=ih[ov][base]");
     expect(graph).toContain("[base][ov]overlay=0:0");
     expect(graph).toContain("[2:a]atrim=0:5,");
-    expect(graph).toContain("volume=-6dB");
+    expect(graph).toContain("volume=-6.2dB");
     expect(graph).toContain("afade=t=in:st=0:d=0.05");
     expect(graph).toContain("afade=t=out:st=4.2:d=0.8");
     expect(valueAfter(args, "-c:v")).toBe("libx264");
     expect(valueAfter(args, "-c:a")).toBe("aac");
     expect(args).toContain("comment=\"Pinball Spring\" Kevin MacLeod (incompetech.com)\nLicensed under Creative Commons: By Attribution 4.0 License\nhttp://creativecommons.org/licenses/by/4.0/");
-    expect(valueAfter(args, "-metadata:s:a:0")).toBe('title="Pinball Spring" Kevin MacLeod (incompetech.com)');
+    expect(valueAfter(args, "-metadata:s:a:0")).toBe('handler_name="Pinball Spring" Kevin MacLeod (incompetech.com)');
     expect(args.at(-1)).toBe("/tmp/out.mp4");
   });
 
@@ -30,7 +30,7 @@ describe("buildFfmpegArgs", () => {
     expect(allValuesAfter(args, "-i")).toEqual(["/tmp/in.mp4", "/app/audio/chill-carefree.mp3"]);
     expect(valueAfter(args, "-c:v")).toBe("copy");
     expect(valueAfter(args, "-filter_complex")).toMatch(/^\[1:a\]atrim/);
-    expect(valueAfter(args, "-filter_complex")).toContain("volume=5.8dB");
+    expect(valueAfter(args, "-filter_complex")).toContain("volume=3.7dB");
     expect(valueAfter(args, "-ss")).toBe("0");
     expect(args.some((a) => a.startsWith('comment="Carefree"'))).toBe(true);
   });
