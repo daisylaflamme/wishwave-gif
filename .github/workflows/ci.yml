@@ -40,7 +40,8 @@ jobs:
 
       - name: Install Google Chrome for Playwright
         # Chrome (not bundled Chromium) is needed to play H.264/AAC MP4 in the tests.
-        run: npx playwright install --with-deps chrome
+        # Use @playwright/test's own CLI (a dependency also ships a newer standalone playwright).
+        run: node node_modules/@playwright/test/cli.js install --with-deps chrome
 
       - name: End-to-end tests (Playwright, all backends mocked)
         run: npm run test:e2e
