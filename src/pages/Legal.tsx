@@ -1,4 +1,5 @@
-import { Link } from "react-router-dom";
+import { useEffect } from "react";
+import { Link, useLocation } from "react-router-dom";
 import {
   ArrowLeft,
   Shield,
@@ -9,12 +10,28 @@ import {
   CheckCircle2,
   Trash2,
   Mail,
+  Music,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { allCredits } from "@/lib/music";
+import { isNativeApp, openExternal } from "@/lib/platform";
 
 const SUPPORT_EMAIL = "administrator@daisylaflamme.net";
 
 const Legal = () => {
+  const { hash } = useLocation();
+
+  // In-app navigation to /legal#section doesn't scroll by itself.
+  useEffect(() => {
+    if (!hash) return;
+    const el = document.getElementById(decodeURIComponent(hash.slice(1)));
+    if (el) {
+      el.scrollIntoView({ block: "start" });
+      // Move focus for keyboard and screen-reader users without a visible outline jump.
+      el.focus({ preventScroll: true });
+    }
+  }, [hash]);
+
   return (
     <div className="min-h-screen bg-gradient-soft">
       <main className="container max-w-3xl mx-auto px-4 py-10">
@@ -49,6 +66,7 @@ const Legal = () => {
             ["#ai", "AI Disclosure"],
             ["#safety", "Safety"],
             ["#report", "Report"],
+            ["#music-credits", "Music credits"],
           ].map(([href, label]) => (
             <a
               key={href}
@@ -242,6 +260,26 @@ const Legal = () => {
           </p>
         </Section>
 
+        {/* 7. Music credits (CC BY 4.0 attribution) */}
+        <Section
+          id="music-credits"
+          icon={<Music className="h-5 w-5" />}
+          title="Music credits"
+          subtitle="The background music in GifSpark videos."
+        >
+          <div className="space-y-5">
+            {allCredits().map(({ style, lines: [titleLine, licenseLine, url] }) => (
+              <p key={style} className="text-foreground/90">
+                {titleLine}
+                <br />
+                {licenseLine}
+                <br />
+                <ExternalLink href={url}>{url}</ExternalLink>
+              </p>
+            ))}
+          </div>
+        </Section>
+
         <p className="text-xs text-muted-foreground text-center mt-12">
           Last updated: {new Date().toLocaleDateString()}
         </p>
@@ -264,7 +302,7 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section id={id} className="scroll-mt-20 mb-10">
+    <section id={id} tabIndex={-1} className="scroll-mt-20 mb-10 focus:outline-none">
       <div className="rounded-2xl border border-border bg-card p-6 md:p-8 shadow-sm">
         <div className="flex items-start gap-3 mb-5">
           <div className="h-10 w-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
@@ -282,6 +320,27 @@ function Section({
         <div className="text-[15px] leading-relaxed">{children}</div>
       </div>
     </section>
+  );
+}
+
+/** Link that opens in a new tab (system browser in the native app). */
+function ExternalLink({ href, children }: { href: string; children: React.ReactNode }) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      onClick={(e) => {
+        if (isNativeApp()) {
+          e.preventDefault();
+          openExternal(href);
+        }
+      }}
+      className="text-primary underline underline-offset-2 hover:opacity-80 break-all"
+    >
+      {children}
+      <span className="sr-only"> (opens in a new tab)</span>
+    </a>
   );
 }
 

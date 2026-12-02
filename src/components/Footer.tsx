@@ -31,6 +31,9 @@ export function Footer() {
         <Link to="/legal#report" className="hover:text-foreground hover:underline">
           Report abuse
         </Link>
+        <Link to="/legal#music-credits" className="hover:text-foreground hover:underline">
+          Music credits
+        </Link>
       </div>
     </footer>
   );
