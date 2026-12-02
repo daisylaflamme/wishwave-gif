@@ -44,14 +44,30 @@ export const CUSTOM_MOTION_BLOCKED_WORDS = [
   'new person', 'extra people', 'weapon', 'explode', 'naked', 'remove clothes',
 ];
 
+/** Blocked-term message (same text as the server's). */
+export const CUSTOM_MOTION_BLOCKED_MESSAGE = "Please describe a movement for the people in the photo. Camera moves, style changes and new people or objects aren't supported.";
+
+/**
+ * True if a blocked term starts a word in the text ("zoom", "zoomed", "backgrounds"),
+ * but not when it only appears inside another word ("naked" in "snaked").
+ * Multi-word terms allow any whitespace between the words.
+ */
+export function containsBlockedTerm(text: string, terms: readonly string[]): boolean {
+  const lowered = text.toLowerCase();
+  return terms.some((term) => {
+    const pattern = term
+      .split(/\s+/)
+      .map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+      .join("\\s+");
+    return new RegExp(`(?:^|[^\\p{L}\\p{N}])${pattern}`, "u").test(lowered);
+  });
+}
+
 export function validateCustomMotion(input: string): string | null {
   const trimmed = input.trim();
   if (!trimmed) return 'Please describe the motion you want.';
   if (trimmed.length > CUSTOM_MOTION_MAX) return `Please keep it under ${CUSTOM_MOTION_MAX} characters.`;
-  const lowered = trimmed.toLowerCase();
-  if (CUSTOM_MOTION_BLOCKED_WORDS.some((w) => lowered.includes(w))) {
-    return 'Please describe only subtle motion for the existing photo.';
-  }
+  if (containsBlockedTerm(trimmed, CUSTOM_MOTION_BLOCKED_WORDS)) return CUSTOM_MOTION_BLOCKED_MESSAGE;
   return null;
 }
 
