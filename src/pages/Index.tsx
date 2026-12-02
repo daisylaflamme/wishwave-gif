@@ -33,6 +33,7 @@ import {
 } from "@/lib/music";
 import { useGeneration } from "@/hooks/useGeneration";
 import { useMusicPreview } from "@/hooks/useMusicPreview";
+import { creditsRemainingText, hasNoCredits, outOfCreditsAction, shouldAutoOpenPaywall } from "@/lib/creditGate";
 import { useAuth } from "@/hooks/useAuth";
 import { useCredits } from "@/hooks/useCredits";
 import { uploadCache } from "@/lib/uploadCache";
@@ -105,7 +106,7 @@ const Index = () => {
   const { toast } = useToast();
   const native = isNativeApp();
 
-  const noCredits = !!user && !creditsLoading && credits <= 0;
+  const noCredits = hasNoCredits({ signedIn: !!user, loading: creditsLoading, credits });
 
   // Auto-open paywall when user lands with 0 credits and tries to interact (web only).
   // Suppress while a generation is in flight so the modal doesn't pop over the loading state.
@@ -115,7 +116,7 @@ const Index = () => {
     status === "rendering_final" ||
     status === "finalizing";
   useEffect(() => {
-    if (!native && noCredits && selectedImage && !isGenerating) {
+    if (shouldAutoOpenPaywall({ native, noCredits, hasImage: !!selectedImage, isGenerating })) {
       setPricingOpen(true);
     }
   }, [native, noCredits, selectedImage, isGenerating]);
@@ -129,7 +130,7 @@ const Index = () => {
   };
 
   const handleOutOfCredits = () => {
-    if (native) {
+    if (outOfCreditsAction(native) === "toast") {
       toast({
         title: "You're out of credits",
         description: "Manage your account on gifspark.app",
@@ -489,9 +490,7 @@ const Index = () => {
               </Button>
               {user && (
                 <p className="text-xs text-center text-muted-foreground">
-                  {noCredits
-                    ? "You're out of animation credits."
-                    : `${credits} ${credits === 1 ? "animation" : "animations"} remaining (1 credit per animated photo)`}
+                  {creditsRemainingText(credits, noCredits)}
                 </p>
               )}
             </div>

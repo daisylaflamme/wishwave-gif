@@ -80,3 +80,29 @@ for (const spec of [
   console.log(spec.file, fs.statSync(path.join(dir, spec.file)).size, "bytes");
 }
 await browser.close();
+
+// portrait.png: a synthetic "photo" (shapes only, no faces) for the upload flow.
+{
+  const b = await chromium.launch({ channel: "chrome" });
+  const p = await b.newPage();
+  await p.setContent("<html><body></body></html>");
+  const b64 = await p.evaluate(() => {
+    const c = Object.assign(document.createElement("canvas"), { width: 600, height: 800 });
+    const ctx = c.getContext("2d");
+    const g = ctx.createLinearGradient(0, 0, 0, 800);
+    g.addColorStop(0, "#8ec5fc");
+    g.addColorStop(1, "#e0c3fc");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 600, 800);
+    ctx.fillStyle = "#f4c7a1";
+    ctx.beginPath();
+    ctx.ellipse(300, 300, 110, 140, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#3b6ea5";
+    ctx.fillRect(150, 470, 300, 330);
+    return c.toDataURL("image/png").split(",")[1];
+  });
+  fs.writeFileSync(path.join(dir, "portrait.png"), Buffer.from(b64, "base64"));
+  console.log("portrait.png", fs.statSync(path.join(dir, "portrait.png")).size, "bytes");
+  await b.close();
+}

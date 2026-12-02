@@ -27,7 +27,6 @@ GifSpark is an AI-powered greeting app that turns a single photo into a 5-second
 - **date-fns** — date formatting
 - **sonner** + Radix Toast — notifications
 - **next-themes** — theme handling
-- **embla-carousel-react**, **vaul**, **cmdk**, **input-otp**, **react-day-picker**, **react-resizable-panels**, **recharts** — shadcn/ui supporting libraries
 - **react-markdown** — markdown rendering (support chat)
 
 ### Media Pipeline
@@ -102,6 +101,10 @@ Run tests:
 bun run test          # Vitest (app, render worker, render-final helpers)
 bun run test:e2e      # Playwright e2e against a local Vite server, using installed Google Chrome
 ```
+
+The e2e tests mock every backend (Supabase, Runway, the render worker, Stripe) and run at desktop width plus a 390 px phone width for the full create flow.
+
+CI (`.github/workflows/ci.yml`) runs `npm ci`, lint, unit tests, build and the e2e tests on every push and pull request. No secrets are needed.
 
 ## Design System
 

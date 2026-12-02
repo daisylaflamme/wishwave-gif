@@ -33,10 +33,22 @@ export function createStripeClient(env: StripeEnv): Stripe {
   });
 }
 
+/** The fields of a webhook's data.object that our handlers read. */
+export type WebhookObject = {
+  id: string;
+  payment_status?: string;
+  metadata?: Record<string, string> | null;
+  amount_total?: number | null;
+  currency?: string | null;
+  [key: string]: unknown;
+};
+
+export type WebhookEvent = { id: string; type: string; data: { object: WebhookObject } };
+
 export async function verifyWebhook(
   req: Request,
   env: StripeEnv,
-): Promise<{ id: string; type: string; data: { object: any } }> {
+): Promise<WebhookEvent> {
   const signature = req.headers.get("stripe-signature");
   const body = await req.text();
   const secret = env === "sandbox"

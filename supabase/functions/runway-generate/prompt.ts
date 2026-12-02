@@ -45,6 +45,26 @@ export const MOTION_CONFIG: Record<string, MotionConfig> = {
   },
 };
 
+// Custom motion rules. Must match the app's validateCustomMotion (src/lib/constants.ts);
+// a test checks both lists and limits are identical.
+export const CUSTOM_MOTION_MAX = 100;
+export const CUSTOM_BLOCKED_WORDS = [
+  "zoom", "cinematic", "anime", "cartoon", "background",
+  "new person", "extra people", "weapon", "explode", "naked", "remove clothes",
+];
+
+/** Server-side check of a custom motion prompt (same messages the API has always returned). */
+export function validateCustomPrompt(input: unknown): { ok: true; prompt: string } | { ok: false; error: string } {
+  const raw = typeof input === "string" ? input.trim() : "";
+  if (!raw) return { ok: false, error: "Please describe the motion you want." };
+  if (raw.length > CUSTOM_MOTION_MAX) return { ok: false, error: `Custom motion must be under ${CUSTOM_MOTION_MAX} characters.` };
+  const lowered = raw.toLowerCase();
+  if (CUSTOM_BLOCKED_WORDS.some((w) => lowered.includes(w))) {
+    return { ok: false, error: "Please describe only subtle motion for the existing photo." };
+  }
+  return { ok: true, prompt: raw };
+}
+
 export function buildCustomAction(userPrompt: string): string {
   return `ACTION: ${userPrompt}. Make this motion clear and natural. Preserve identity, framing, clothing, background, and facial consistency. No new people, objects, text, camera movement, or scene changes.`;
 }

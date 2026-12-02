@@ -8,13 +8,12 @@ import { isNativeApp } from "@/lib/platform";
 
 export default function PaymentHistory() {
   const { user, loading: authLoading } = useAuth();
+  const native = isNativeApp();
 
-  // Hide payment surfaces inside the native app
-  if (isNativeApp()) return <Navigate to="/" replace />;
-
+  // Hooks run before any early return (rules of hooks); the query is simply off in the native app.
   const { data: purchases = [], isLoading } = useQuery({
     queryKey: ["purchases", user?.id],
-    enabled: !!user,
+    enabled: !!user && !native,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("purchases")
@@ -27,6 +26,9 @@ export default function PaymentHistory() {
       return data ?? [];
     },
   });
+
+  // Hide payment surfaces inside the native app
+  if (native) return <Navigate to="/" replace />;
 
   if (authLoading) return null;
   if (!user) return <Navigate to="/auth" replace />;
