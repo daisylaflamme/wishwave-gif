@@ -1,3 +1,4 @@
+import { useEffect, useId, useRef } from "react";
 import { Check, Loader2 } from "lucide-react";
 import { STATUS_STEPS } from "@/lib/constants";
 
@@ -9,22 +10,42 @@ interface ProgressOverlayProps {
 export function ProgressOverlay({ currentStatus, error }: ProgressOverlayProps) {
   const currentIndex = STATUS_STEPS.findIndex((s) => s.key === currentStatus);
   const currentLabel = STATUS_STEPS[currentIndex]?.label ?? "";
+  const titleId = useId();
+  const panelRef = useRef<HTMLDivElement>(null);
+
+  // Modal while generating: move focus in so keyboard users don't keep tabbing
+  // through the hidden page behind it.
+  useEffect(() => {
+    panelRef.current?.focus();
+  }, []);
 
   return (
     <div className="fixed inset-0 bg-background/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <div className="bg-card rounded-2xl shadow-2xl p-8 max-w-md w-full border">
-        <h2 className="text-xl font-bold text-center mb-6 text-foreground">
+      <div
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+        // Nothing inside is interactive: keep focus here instead of letting Tab leave.
+        onKeyDown={(e) => {
+          if (e.key === "Tab") e.preventDefault();
+        }}
+        className="bg-card rounded-2xl shadow-2xl p-8 max-w-md w-full border focus:outline-none"
+      >
+        <h2 id={titleId} className="text-xl font-bold text-center mb-6 text-foreground">
           Creating your greeting...
         </h2>
 
-        {/* Screen readers hear each step as it starts (and errors). */}
+        {/* Screen readers hear each step once, when it starts (and errors). The text only
+            changes when the step changes, never on progress ticks, so nothing repeats. */}
         <p role="status" aria-live="polite" className="sr-only">
           {error ? `Something went wrong. ${error}` : currentLabel}
         </p>
 
         {error ? (
           <div className="text-center">
-            <div className="text-4xl mb-4">😕</div>
+            <div className="text-4xl mb-4" aria-hidden="true">😕</div>
             <p className="text-destructive font-medium mb-2">Something went wrong</p>
             <p className="text-sm text-muted-foreground">{error}</p>
           </div>
