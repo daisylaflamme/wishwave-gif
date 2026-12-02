@@ -26,3 +26,9 @@ dist-ssr
 # Playwright
 test-results
 playwright-report
+
+# Local environment overrides (never commit real secrets)
+.env
+.env.*
+.env.local
+.env.*.local

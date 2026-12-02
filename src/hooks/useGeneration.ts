@@ -1,6 +1,6 @@
 import { useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import type { MotionStyle } from "@/lib/constants";
+import type { MotionStyle, FrameStyle } from "@/lib/constants";
 import type { AudioStyle } from "@/lib/music";
 import { sanitizeMessage } from "@/lib/greetingOverlay";
 import { ensureFinalVideo, type GenerationResult } from "@/lib/finalVideo";
@@ -23,7 +23,14 @@ export function useGeneration() {
   const queryClient = useQueryClient();
 
   const generate = useCallback(
-    async (file: File, recipientMessage: string, motionStyle: MotionStyle, audioStyle: AudioStyle) => {
+    async (
+      file: File,
+      recipientMessage: string,
+      motionStyle: MotionStyle,
+      audioStyle: AudioStyle,
+      frameStyle: FrameStyle = "none",
+      customPrompt?: string,
+    ) => {
       setState({ status: "uploading", error: null, result: null });
       const message = sanitizeMessage(recipientMessage) || null;
 
@@ -72,7 +79,7 @@ export function useGeneration() {
         setState((s) => ({ ...s, status: "generating_video" }));
 
         const videoResponse = await supabase.functions.invoke("runway-generate", {
-          body: { imageUrl, motionStyle, generationId: generation.id },
+          body: { imageUrl, motionStyle, frameStyle, customPrompt, generationId: generation.id },
         });
 
         if (videoResponse.error) throw new Error(`Video generation failed: ${videoResponse.error.message}`);

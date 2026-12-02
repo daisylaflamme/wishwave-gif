@@ -36,7 +36,7 @@ serve(async (req) => {
     const userId = userData.user.id;
     const userEmail = userData.user.email;
 
-    const { priceId, returnUrl, environment } = await req.json();
+    const { priceId, returnUrl } = await req.json();
     if (!priceId || typeof priceId !== "string" || !/^[a-zA-Z0-9_-]+$/.test(priceId)) {
       return new Response(JSON.stringify({ error: "Invalid priceId" }), {
         status: 400,
@@ -44,7 +44,35 @@ serve(async (req) => {
       });
     }
 
-    const env = (environment || "sandbox") as StripeEnv;
+    // Server-side allowlist for return URLs to prevent open-redirect abuse.
+    // Never trust client-supplied returnUrl or the Origin header.
+    const ALLOWED_RETURN_ORIGINS = new Set<string>([
+      "https://gifspark.lovable.app",
+      "https://id-preview--5f66f100-340b-4e24-8685-8eadea090d4c.lovable.app",
+      "http://localhost:5173",
+      "http://localhost:8080",
+      "http://localhost:3000",
+    ]);
+    const RETURN_PATH = "/payment-success?session_id={CHECKOUT_SESSION_ID}";
+
+    let safeReturnUrl = `https://gifspark.lovable.app${RETURN_PATH}`;
+    if (typeof returnUrl === "string" && returnUrl.length > 0) {
+      try {
+        const parsed = new URL(returnUrl);
+        if (
+          ALLOWED_RETURN_ORIGINS.has(parsed.origin) &&
+          parsed.pathname === "/payment-success"
+        ) {
+          safeReturnUrl = `${parsed.origin}${RETURN_PATH}`;
+        }
+      } catch {
+        // ignore; fall back to default
+      }
+    }
+
+    // Environment is determined server-side only. Never trust the client.
+    const activeEnv = (Deno.env.get("STRIPE_ACTIVE_ENV") || "sandbox").toLowerCase();
+    const env = (activeEnv === "live" ? "live" : "sandbox") as StripeEnv;
     const stripe = createStripeClient(env);
 
     const prices = await stripe.prices.list({ lookup_keys: [priceId] });
@@ -60,9 +88,7 @@ serve(async (req) => {
       line_items: [{ price: stripePrice.id, quantity: 1 }],
       mode: "payment",
       ui_mode: "embedded",
-      return_url:
-        returnUrl ||
-        `${req.headers.get("origin")}/payment-success?session_id={CHECKOUT_SESSION_ID}`,
+      return_url: safeReturnUrl,
       ...(userEmail && { customer_email: userEmail }),
       metadata: { userId, priceId },
       payment_intent_data: { metadata: { userId, priceId } },

@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
+import { Helmet } from "react-helmet-async";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { ImageUpload } from "@/components/ImageUpload";
@@ -19,8 +20,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Link } from "react-router-dom";
-import { MOTION_STYLES } from "@/lib/constants";
-import type { MotionStyle } from "@/lib/constants";
+import { MOTION_STYLES, FRAME_STYLES, CUSTOM_MOTION_MAX, validateCustomMotion } from "@/lib/constants";
+import type { MotionStyle, FrameStyle } from "@/lib/constants";
+import { Textarea } from "@/components/ui/textarea";
 import {
   AUDIO_STYLES,
   DEFAULT_AUDIO_STYLE,
@@ -43,6 +45,8 @@ const WEB_APP_URL = "https://gifspark.lovable.app";
 const MOTION_STORAGE_KEY = "wishwave:motionStyle";
 const RECIPIENT_STORAGE_KEY = "wishwave:recipientMessage";
 const AUDIO_STORAGE_KEY = "wishwave:audioStyle";
+const FRAME_STORAGE_KEY = "wishwave:frameStyle";
+const CUSTOM_PROMPT_STORAGE_KEY = "wishwave:customMotionPrompt";
 
 const Index = () => {
   const [selectedImage, setSelectedImage] = useState<File | null>(() => uploadCache.get().file);
@@ -63,9 +67,20 @@ const Index = () => {
     const stored = sessionStorage.getItem(AUDIO_STORAGE_KEY) as AudioStyle | null;
     return stored && AUDIO_STYLES.includes(stored) ? stored : DEFAULT_AUDIO_STYLE;
   });
+  const [frameStyle, setFrameStyle] = useState<FrameStyle>(() => {
+    if (typeof window === "undefined") return "none";
+    const stored = sessionStorage.getItem(FRAME_STORAGE_KEY) as FrameStyle | null;
+    return stored && FRAME_STYLES.some((f) => f.id === stored) ? stored : "none";
+  });
   const [signInOpen, setSignInOpen] = useState(false);
   const [pricingOpen, setPricingOpen] = useState(false);
   const [consent, setConsent] = useState(false);
+  const [customPrompt, setCustomPrompt] = useState(
+    () => (typeof window !== "undefined" && sessionStorage.getItem(CUSTOM_PROMPT_STORAGE_KEY)) || "",
+  );
+  const customPromptError = motionStyle === "custom" && customPrompt.length > 0
+    ? validateCustomMotion(customPrompt)
+    : null;
 
   // Persist motion + message across navigation (e.g. visiting /legal)
   useEffect(() => {
@@ -77,6 +92,12 @@ const Index = () => {
   useEffect(() => {
     sessionStorage.setItem(AUDIO_STORAGE_KEY, audioStyle);
   }, [audioStyle]);
+  useEffect(() => {
+    sessionStorage.setItem(FRAME_STORAGE_KEY, frameStyle);
+  }, [frameStyle]);
+  useEffect(() => {
+    sessionStorage.setItem(CUSTOM_PROMPT_STORAGE_KEY, customPrompt);
+  }, [customPrompt]);
   const { status, error, result, generate, reset, setResult } = useGeneration();
   const { user } = useAuth();
   const { credits, loading: creditsLoading } = useCredits();
@@ -188,7 +209,14 @@ const Index = () => {
       });
       return;
     }
-    generate(selectedImage, recipientMessage, motionStyle, audioStyle);
+    if (motionStyle === "custom") {
+      const err = validateCustomMotion(customPrompt);
+      if (err) {
+        toast({ variant: "destructive", title: "Check your custom motion", description: err });
+        return;
+      }
+    }
+    generate(selectedImage, recipientMessage, motionStyle, audioStyle, frameStyle, motionStyle === "custom" ? customPrompt : undefined);
   };
 
   const handleCreateAnother = () => {
@@ -198,11 +226,15 @@ const Index = () => {
     setRecipientMessage("");
     setMotionStyle("wave");
     setAudioStyle(DEFAULT_AUDIO_STYLE);
+    setFrameStyle("none");
     setConsent(false);
+    setCustomPrompt("");
     uploadCache.clear();
     sessionStorage.removeItem(MOTION_STORAGE_KEY);
     sessionStorage.removeItem(RECIPIENT_STORAGE_KEY);
     sessionStorage.removeItem(AUDIO_STORAGE_KEY);
+    sessionStorage.removeItem(FRAME_STORAGE_KEY);
+    sessionStorage.removeItem(CUSTOM_PROMPT_STORAGE_KEY);
     reset();
   };
 
@@ -236,6 +268,14 @@ const Index = () => {
 
   return (
     <div className="min-h-screen relative bg-gradient-soft">
+      <Helmet>
+        <title>GifSpark — Animate your photos in seconds</title>
+        <meta name="description" content="Turn any portrait into a shareable animated photo. Download as MP4, animated WebP, or GIF. AI-powered, ready in seconds." />
+        <link rel="canonical" href="https://gifspark.lovable.app/" />
+        <meta property="og:title" content="GifSpark — Animate your photos in seconds" />
+        <meta property="og:description" content="Turn any portrait into a shareable animated photo. Download as MP4, animated WebP, or GIF." />
+        <meta property="og:url" content="https://gifspark.lovable.app/" />
+      </Helmet>
       <ConfettiBackground />
       <div className="relative z-10">
         <Header
@@ -277,7 +317,7 @@ const Index = () => {
               </h2>
 
               <div className="space-y-1.5 max-w-xs">
-                <label className="text-sm font-medium text-foreground flex items-center justify-between gap-2">
+                <label htmlFor="recipient-message" className="text-sm font-medium text-foreground flex items-center justify-between gap-2">
                   <span>
                     Short Message <span className="text-muted-foreground">(optional)</span>
                   </span>
@@ -294,6 +334,7 @@ const Index = () => {
                   </span>
                 </label>
                 <Input
+                  id="recipient-message"
                   placeholder="Add a message (e.g., Happy Birthday!)"
                   value={recipientMessage}
                   onChange={(e) => setRecipientMessage(e.target.value.slice(0, 80))}
@@ -312,6 +353,49 @@ const Index = () => {
                 options={MOTION_STYLES}
                 value={motionStyle}
                 onChange={(v) => setMotionStyle(v as MotionStyle)}
+              />
+
+              {motionStyle === "custom" && (
+                <div className="space-y-1.5">
+                  <label htmlFor="custom-motion" className="text-sm font-medium text-foreground flex items-center justify-between gap-2">
+                    <span>Custom motion</span>
+                    <span
+                      className={`text-[11px] tabular-nums ${
+                        customPrompt.length >= CUSTOM_MOTION_MAX
+                          ? "text-destructive"
+                          : customPrompt.length > CUSTOM_MOTION_MAX * 0.8
+                            ? "text-amber-600 dark:text-amber-400"
+                            : "text-muted-foreground"
+                      }`}
+                    >
+                      {customPrompt.length}/{CUSTOM_MOTION_MAX}
+                    </span>
+                  </label>
+                  <Textarea
+                    id="custom-motion"
+                    placeholder="Example: gentle smile and wave at camera"
+                    value={customPrompt}
+                    onChange={(e) => setCustomPrompt(e.target.value.slice(0, CUSTOM_MOTION_MAX))}
+                    maxLength={CUSTOM_MOTION_MAX}
+                    rows={2}
+                    aria-describedby="custom-motion-help"
+                  />
+                  {customPromptError ? (
+                    <p className="text-[11px] text-destructive">{customPromptError}</p>
+                  ) : (
+                    <p id="custom-motion-help" className="text-[11px] text-muted-foreground">
+                      Describe subtle realistic motion only.
+                    </p>
+                  )}
+                </div>
+              )}
+
+              <StyleSelector
+                label="Choose a frame vibe (optional)"
+                options={FRAME_STYLES}
+                value={frameStyle}
+                onChange={(v) => setFrameStyle(v as FrameStyle)}
+                compact
               />
 
               <StyleSelector
@@ -348,7 +432,7 @@ const Index = () => {
                     to="/legal#consent"
                     className="text-primary underline underline-offset-2 hover:opacity-80"
                   >
-                    Learn more
+                    Learn more about image consent
                   </Link>
                 </span>
               </label>
@@ -360,7 +444,7 @@ const Index = () => {
                 size="lg"
                 className="w-full text-lg h-14 gap-2 rounded-xl"
                 onClick={handleGenerate}
-                disabled={status !== "idle" || (!!user && !selectedImage) || noCredits || (!!selectedImage && !consent)}
+                disabled={status !== "idle" || (!!user && !selectedImage) || noCredits || (!!selectedImage && !consent) || (motionStyle === "custom" && (!customPrompt.trim() || !!customPromptError))}
               >
                 <Wand2 className="h-5 w-5" />
                 Animate Photo

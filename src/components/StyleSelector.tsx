@@ -14,6 +14,8 @@ interface StyleSelectorProps {
   options: readonly StyleOption[];
   value: string;
   onChange: (value: string) => void;
+  /** Small pill buttons instead of cards. */
+  compact?: boolean;
   /** Extra content under the options (e.g. a credit line). */
   children?: ReactNode;
   columns?: "2-3" | "3";
@@ -21,12 +23,21 @@ interface StyleSelectorProps {
 
 /**
  * Accessible single-choice picker: a radio group (arrow keys move and select,
- * Tab enters/leaves the group) rendered as cards with visible labels.
+ * Tab enters/leaves the group) with visible labels, shown as cards or, with
+ * `compact`, as pills.
  */
-export function StyleSelector({ label, options, value, onChange, children, columns = "2-3" }: StyleSelectorProps) {
+export function StyleSelector({
+  label,
+  options,
+  value,
+  onChange,
+  compact = false,
+  children,
+  columns = "2-3",
+}: StyleSelectorProps) {
   const labelId = useId();
   return (
-    <div className="space-y-3">
+    <div className={compact ? "space-y-2" : "space-y-3"}>
       <div id={labelId} className="text-sm font-medium text-foreground">
         {label}
       </div>
@@ -34,7 +45,10 @@ export function StyleSelector({ label, options, value, onChange, children, colum
         aria-labelledby={labelId}
         value={value}
         onValueChange={onChange}
-        className={cn("grid gap-3", columns === "3" ? "grid-cols-3" : "grid-cols-2 md:grid-cols-3")}
+        className={cn(
+          compact ? "flex flex-wrap gap-2" : "grid gap-3",
+          !compact && (columns === "3" ? "grid-cols-3" : "grid-cols-2 md:grid-cols-3"),
+        )}
       >
         {options.map((option) => {
           const descId = `${labelId}-${option.id}-desc`;
@@ -43,18 +57,19 @@ export function StyleSelector({ label, options, value, onChange, children, colum
               key={option.id}
               value={option.id}
               aria-describedby={descId}
+              title={compact ? option.description : undefined}
               className={cn(
-                "flex flex-col items-center gap-2 p-4 rounded-xl border-2 transition-all text-center",
-                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-                "data-[state=checked]:border-primary data-[state=checked]:bg-primary/5 data-[state=checked]:shadow-md",
-                "data-[state=unchecked]:border-border data-[state=unchecked]:hover:border-primary/30 data-[state=unchecked]:hover:bg-muted/50",
+                "transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+                compact
+                  ? "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-medium data-[state=checked]:border-primary data-[state=checked]:bg-primary/10 data-[state=checked]:text-foreground data-[state=checked]:shadow-sm data-[state=unchecked]:border-border data-[state=unchecked]:bg-background data-[state=unchecked]:hover:border-primary/30 data-[state=unchecked]:hover:bg-muted/50 data-[state=unchecked]:text-foreground/80"
+                  : "flex flex-col items-center gap-2 p-4 rounded-xl border-2 text-center data-[state=checked]:border-primary data-[state=checked]:bg-primary/5 data-[state=checked]:shadow-md data-[state=unchecked]:border-border data-[state=unchecked]:hover:border-primary/30 data-[state=unchecked]:hover:bg-muted/50",
               )}
             >
-              <span className="text-2xl" aria-hidden>
+              <span className={compact ? "text-sm leading-none" : "text-2xl"} aria-hidden>
                 {option.icon}
               </span>
-              <span className="font-medium text-sm text-foreground">{option.label}</span>
-              <span id={descId} className="text-xs text-muted-foreground">
+              <span className={compact ? undefined : "font-medium text-sm text-foreground"}>{option.label}</span>
+              <span id={descId} className={compact ? "sr-only" : "text-xs text-muted-foreground"}>
                 {option.description}
               </span>
             </RadioGroupPrimitive.Item>

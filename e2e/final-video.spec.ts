@@ -5,7 +5,8 @@ import { fileURLToPath } from "node:url";
 
 // All backend traffic is mocked: auth, REST, storage and Edge Functions (incl. render-final).
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const SB = /VITE_SUPABASE_URL="?([^"\n]+)"?/.exec(fs.readFileSync(path.join(ROOT, ".env"), "utf8"))![1];
+// Public browser config (main moved it out of .env into public-cloud-config.json).
+const SB: string = JSON.parse(fs.readFileSync(path.join(ROOT, "public-cloud-config.json"), "utf8")).url;
 const REF = new URL(SB).hostname.split(".")[0];
 const RAW = fs.readFileSync(path.join(ROOT, "e2e/fixtures/raw.mp4"));
 const FINAL = fs.readFileSync(path.join(ROOT, "e2e/fixtures/final.mp4"));
@@ -227,11 +228,20 @@ test.describe("music picker and credits", () => {
     const cheerful = group.getByRole("radio", { name: /Cheerful/ });
     await expect(cheerful).toBeChecked();
     await cheerful.focus();
-    await page.keyboard.press("ArrowRight", { delay: 50 }); // held like a real key press (Radix selects on delayed focus)
+    await page.keyboard.press("ArrowRight", { delay: 100 }); // held like a real key press (Radix selects on delayed focus)
     await expect(group.getByRole("radio", { name: /Chill/ })).toBeChecked();
     await expect(group.getByRole("radio", { name: /Chill/ })).toBeFocused();
-    await page.keyboard.press("ArrowRight", { delay: 50 }); // held like a real key press (Radix selects on delayed focus)
+    await page.keyboard.press("ArrowRight", { delay: 100 }); // held like a real key press (Radix selects on delayed focus)
     await expect(group.getByRole("radio", { name: /No music/ })).toBeChecked();
+
+    // Main's compact frame picker sits next to it and is an independent radio group.
+    const frames = page.getByRole("radiogroup", { name: "Choose a frame vibe (optional)" });
+    const firstFrame = frames.getByRole("radio").first();
+    await expect(firstFrame).toBeChecked();
+    await firstFrame.focus();
+    await page.keyboard.press("ArrowRight", { delay: 100 });
+    await expect(frames.getByRole("radio").nth(1)).toBeChecked();
+    await expect(group.getByRole("radio", { name: /No music/ })).toBeChecked(); // music choice untouched
   });
 
   for (const [from, linkName] of [

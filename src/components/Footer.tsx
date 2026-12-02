@@ -8,8 +8,11 @@ export function Footer() {
   };
 
   return (
-    <footer className="border-t border-border/50 mt-8 py-6 px-4 pb-safe">
-      <div className="container max-w-4xl mx-auto flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
+    <footer
+      className="border-t border-border/50 mt-8 px-4 pt-8"
+      style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 2rem)" }}
+    >
+      <div className="container max-w-4xl mx-auto flex flex-wrap items-center justify-center gap-x-4 gap-y-3 text-xs text-muted-foreground min-h-[3rem]">
         <span>© {new Date().getFullYear()} GifSpark</span>
         <span aria-hidden>·</span>
         <a
@@ -34,6 +37,12 @@ export function Footer() {
         <Link to="/legal#music-credits" className="hover:text-foreground hover:underline">
           Music credits
         </Link>
+        <a
+          href="mailto:administrator@daisylaflamme.com?subject=GifSpark%20feedback"
+          className="hover:text-foreground hover:underline"
+        >
+          Send feedback
+        </a>
       </div>
     </footer>
   );
