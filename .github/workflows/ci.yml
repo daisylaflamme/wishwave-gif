@@ -14,7 +14,8 @@ concurrency:
 jobs:
   test:
     name: Lint, unit tests, build, e2e
-    runs-on: ubuntu-latest
+    # Pinned: Playwright's browser installer doesn't support ubuntu-latest (26.04) yet.
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
