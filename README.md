@@ -27,7 +27,6 @@ GifSpark is an AI-powered greeting app that turns a single photo into a 5-second
 - **date-fns** — date formatting
 - **sonner** + Radix Toast — notifications
 - **next-themes** — theme handling
-- **embla-carousel-react**, **vaul**, **cmdk**, **input-otp**, **react-day-picker**, **react-resizable-panels**, **recharts** — shadcn/ui supporting libraries
 - **react-markdown** — markdown rendering (support chat)
 
 ### Media Pipeline
