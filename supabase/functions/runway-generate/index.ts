@@ -1,61 +1,10 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { buildCustomAction, buildPrompt, MOTION_CONFIG } from "./prompt.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
-
-// Runway caps `promptText` at 1000 characters — keep all prompts well under that.
-const RUNWAY_PROMPT_MAX = 1000;
-
-// Shared identity/camera/scene constraints prepended to every prompt.
-const PROMPT_BASE =
-  "Animate only the uploaded photo. Preserve the same people, faces, hair, clothing, bodies, background, and framing. Do not add or duplicate people, faces, hands, props, or text. No zoom, crop, pan, or extension. Keep motion subtle, stable, and realistic. Enhance faces to appear slightly more youthful and flattering, natural and consistent.";
-
-const MOUTH_CLOSED = "Mouth stays closed. No talking, no lip-sync, no words.";
-
-const ALL_PEOPLE = "If multiple people are visible, only those same original people perform the action naturally.";
-
-const PRIMARY_FACE_ONLY =
-  "Only the primary centered face performs the action. Other original people stay still with a calm expression.";
-
-type MotionConfig = { action: string; multi: string; mouthClosed: boolean };
-
-const MOTION_CONFIG: Record<string, MotionConfig> = {
-  wave: {
-    action:
-      "ACTION: Raise one hand to shoulder height and wave side to side 2 times with a soft smile. Keep body mostly still.",
-    multi: ALL_PEOPLE,
-    mouthClosed: true,
-  },
-
-  smile: {
-    action: "ACTION: Create a subtle warm smile that grows slightly and holds. Minimal facial movement only.",
-    multi: ALL_PEOPLE,
-    mouthClosed: true,
-  },
-
-  dance: {
-    action:
-      "ACTION: Small playful dance in place. Move arms, hands, shoulders, hips, and legs with a gentle rhythm. Add light knee bounce and side-to-side weight shift. Feet stay near original position.",
-    multi: ALL_PEOPLE,
-    mouthClosed: true,
-  },
-
-  thumbs_up: {
-    action:
-      "ACTION: Raise one hand to chest height and make a clear thumbs-up gesture. Hold briefly with a friendly smile.",
-    multi: ALL_PEOPLE,
-    mouthClosed: true,
-  },
-
-  celebrate: {
-    action:
-      "ACTION: Joyful celebration gesture. Raise both arms upward or outward in a small happy yay motion. Keep movement inside the frame.",
-    multi: ALL_PEOPLE,
-    mouthClosed: true,
-  },
 };
 
 const CUSTOM_MOTION_MAX = 100;
@@ -63,50 +12,6 @@ const CUSTOM_BLOCKED_WORDS = [
   "zoom", "cinematic", "anime", "cartoon", "background",
   "new person", "extra people", "weapon", "explode", "naked", "remove clothes",
 ];
-
-function buildCustomAction(userPrompt: string): string {
-  return `Subtle realistic motion only: ${userPrompt}. Preserve identity, framing, clothing, background, and facial consistency. No new people, objects, text, camera movement, or scene changes.`;
-}
-
-const FRAME_FRAGMENTS: Record<string, string> = {
-  celebrate: "festive birthday-style confetti and sparkle",
-  elegant: "minimal gold and soft luxury",
-  soft: "pastel glow and delicate light",
-  love: "soft romantic hearts and warm glow",
-  retro: "playful retro film or polaroid-inspired",
-  cozy: "warm rustic paper, wood, or autumn-inspired",
-};
-
-function buildFrameSentence(frameStyle?: string): string | null {
-  if (!frameStyle || frameStyle === "none") return null;
-  const f = FRAME_FRAGMENTS[frameStyle];
-  if (!f) return null;
-  return `Add a subtle decorative ${f} frame overlay only around the outer edges. Do not cover faces, bodies, hands, or important photo content. Do not add text, props, people, or background elements. Keep the original image framing unchanged.`;
-}
-
-/**
- * Build a Runway prompt guaranteed to fit under RUNWAY_PROMPT_MAX.
- * Priority (most → least important): ACTION, mouth-closed rule, multi-people rule, base scene rules, optional frame overlay.
- * Drops lowest-priority sentences first; never cuts mid-sentence.
- */
-function buildPrompt(motion: string, frameStyle?: string, customAction?: string): string {
-  const cfg = MOTION_CONFIG[motion] ?? MOTION_CONFIG.wave;
-  const action = customAction ?? cfg.action;
-  const parts: string[] = [action];
-  if (motion !== "custom" && cfg.mouthClosed) parts.push(MOUTH_CLOSED);
-  parts.push(ALL_PEOPLE);
-  parts.push(PROMPT_BASE);
-  const frame = buildFrameSentence(frameStyle);
-  if (frame) parts.push(frame);
-
-  for (let count = parts.length; count >= 1; count--) {
-    const candidate = parts.slice(0, count).join(" ").trim();
-    if (candidate.length <= RUNWAY_PROMPT_MAX) return candidate;
-  }
-  const sliced = action.slice(0, RUNWAY_PROMPT_MAX);
-  const lastStop = Math.max(sliced.lastIndexOf("."), sliced.lastIndexOf("!"), sliced.lastIndexOf("?"));
-  return (lastStop > 0 ? sliced.slice(0, lastStop + 1) : sliced).trim();
-}
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
