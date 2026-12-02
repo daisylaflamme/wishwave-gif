@@ -1,7 +1,8 @@
 import { encode } from "modern-gif";
-import { supabase } from "@/integrations/supabase/client";
 // Vite worker URL — bundled and served as a static asset, runs encoding off main thread.
 import gifWorkerUrl from "modern-gif/worker?url";
+import { drawGreeting, sanitizeMessage } from "./greetingOverlay";
+import { fetchVideoBlob } from "./videoSource";
 
 const GIF_FPS = 10;
 const GIF_DURATION_SECONDS = 5;
@@ -9,97 +10,6 @@ const FRAME_DELAY = Math.round(1000 / GIF_FPS);
 const TOTAL_FRAMES = GIF_DURATION_SECONDS * GIF_FPS; // 50
 const MAX_WIDTH = 512;
 
-async function fetchVideoBlob(videoUrl: string): Promise<string> {
-  // Supabase signed URLs and same-origin URLs can be fetched directly.
-  // Legacy Runway CDN URLs (from old generations) still need the proxy.
-  const isSupabaseUrl = videoUrl.includes("/storage/v1/object/");
-  const isLegacyRunwayUrl = !isSupabaseUrl;
-
-  let response: Response;
-  if (isLegacyRunwayUrl) {
-    const { data: { session } } = await supabase.auth.getSession();
-    if (!session?.access_token) {
-      throw new Error("Please sign in again to download this older creation.");
-    }
-    response = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/video-proxy`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
-        Authorization: `Bearer ${session.access_token}`,
-      },
-      body: JSON.stringify({ url: videoUrl }),
-    });
-  } else {
-    response = await fetch(videoUrl);
-  }
-
-  if (!response.ok) {
-    let message = `Failed to fetch video: ${response.status}`;
-    try {
-      const data = await response.clone().json();
-      if (data?.expired || response.status === 410) {
-        message = "This video link has expired. Please regenerate the GIF from a fresh creation.";
-      } else if (data?.error) {
-        message = data.error;
-      }
-    } catch {
-      if (response.status === 401 || response.status === 403 || response.status === 410) {
-        message = "This video link has expired. Please regenerate the GIF from a fresh creation.";
-      }
-    }
-    throw new Error(message);
-  }
-
-  const blob = await response.blob();
-  return URL.createObjectURL(blob);
-}
-
-function drawOverlayText(
-  ctx: CanvasRenderingContext2D,
-  text: string,
-  width: number,
-  height: number
-) {
-  const fontSize = Math.round(height * 0.065);
-  ctx.font = `700 ${fontSize}px 'DejaVu Sans', Arial, sans-serif`;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-
-  const maxWidth = width - 40;
-  const words = text.trim().split(/\s+/);
-  const lines: string[] = [];
-  let currentLine = "";
-
-  for (const word of words) {
-    const candidate = currentLine ? `${currentLine} ${word}` : word;
-    if (ctx.measureText(candidate).width <= maxWidth) {
-      currentLine = candidate;
-    } else {
-      if (currentLine) lines.push(currentLine);
-      currentLine = word;
-    }
-  }
-  if (currentLine) lines.push(currentLine);
-
-  const lineHeight = fontSize * 1.3;
-  const blockHeight = lines.length * lineHeight + 20;
-  const boxY = height - blockHeight - 12;
-
-  ctx.fillStyle = "rgba(0, 0, 0, 0.4)";
-  ctx.fillRect(10, boxY, width - 20, blockHeight);
-
-  ctx.fillStyle = "#ffffff";
-  ctx.shadowColor = "rgba(0, 0, 0, 0.5)";
-  ctx.shadowBlur = 6;
-
-  const startY = boxY + blockHeight / 2 - ((lines.length - 1) * lineHeight) / 2;
-  lines.forEach((line, i) => {
-    ctx.fillText(line, width / 2, startY + i * lineHeight, maxWidth);
-  });
-
-  ctx.shadowBlur = 0;
-}
 
 // Yield to the browser between heavy ops so the UI thread can paint progress.
 const yieldToMain = () =>
@@ -157,7 +67,7 @@ export async function createGif(
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "low";
 
-    const normalizedText = overlayText?.trim() ?? "";
+    const normalizedText = sanitizeMessage(overlayText);
     const hasOverlay = normalizedText.length > 0;
 
     const frames: { data: Uint8ClampedArray; delay: number }[] = [];
@@ -184,7 +94,7 @@ export async function createGif(
       ctx.drawImage(video, 0, 0, gifWidth, gifHeight);
 
       if (hasOverlay) {
-        drawOverlayText(ctx, normalizedText, gifWidth, gifHeight);
+        drawGreeting(ctx, normalizedText, gifWidth, gifHeight);
       }
 
       const imageData = ctx.getImageData(0, 0, gifWidth, gifHeight);

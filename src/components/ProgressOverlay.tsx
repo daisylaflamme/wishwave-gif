@@ -8,6 +8,7 @@ interface ProgressOverlayProps {
 
 export function ProgressOverlay({ currentStatus, error }: ProgressOverlayProps) {
   const currentIndex = STATUS_STEPS.findIndex((s) => s.key === currentStatus);
+  const currentLabel = STATUS_STEPS[currentIndex]?.label ?? "";
 
   return (
     <div className="fixed inset-0 bg-background/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
@@ -16,6 +17,11 @@ export function ProgressOverlay({ currentStatus, error }: ProgressOverlayProps) 
           Creating your greeting...
         </h2>
 
+        {/* Screen readers hear each step as it starts (and errors). */}
+        <p role="status" aria-live="polite" className="sr-only">
+          {error ? `Something went wrong. ${error}` : currentLabel}
+        </p>
+
         {error ? (
           <div className="text-center">
             <div className="text-4xl mb-4">😕</div>
@@ -23,7 +29,7 @@ export function ProgressOverlay({ currentStatus, error }: ProgressOverlayProps) 
             <p className="text-sm text-muted-foreground">{error}</p>
           </div>
         ) : (
-          <div className="space-y-4">
+          <div className="space-y-4" aria-hidden>
             {STATUS_STEPS.map((step, index) => {
               const isComplete = index < currentIndex;
               const isCurrent = index === currentIndex;

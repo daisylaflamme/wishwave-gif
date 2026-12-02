@@ -23,6 +23,14 @@ import { Link } from "react-router-dom";
 import { MOTION_STYLES, FRAME_STYLES, CUSTOM_MOTION_MAX, validateCustomMotion } from "@/lib/constants";
 import type { MotionStyle, FrameStyle } from "@/lib/constants";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  AUDIO_STYLES,
+  DEFAULT_AUDIO_STYLE,
+  MUSIC_CREDIT_SHORT,
+  MUSIC_CREDITS_PATH,
+  MUSIC_OPTIONS,
+  type AudioStyle,
+} from "@/lib/music";
 import { useGeneration } from "@/hooks/useGeneration";
 import { useAuth } from "@/hooks/useAuth";
 import { useCredits } from "@/hooks/useCredits";
@@ -36,6 +44,7 @@ const WEB_APP_URL = "https://gifspark.lovable.app";
 
 const MOTION_STORAGE_KEY = "wishwave:motionStyle";
 const RECIPIENT_STORAGE_KEY = "wishwave:recipientMessage";
+const AUDIO_STORAGE_KEY = "wishwave:audioStyle";
 const FRAME_STORAGE_KEY = "wishwave:frameStyle";
 const CUSTOM_PROMPT_STORAGE_KEY = "wishwave:customMotionPrompt";
 
@@ -52,6 +61,11 @@ const Index = () => {
     if (typeof window === "undefined") return "wave";
     const stored = sessionStorage.getItem(MOTION_STORAGE_KEY) as MotionStyle | null;
     return stored && MOTION_STYLES.some((m) => m.id === stored) ? stored : "wave";
+  });
+  const [audioStyle, setAudioStyle] = useState<AudioStyle>(() => {
+    if (typeof window === "undefined") return DEFAULT_AUDIO_STYLE;
+    const stored = sessionStorage.getItem(AUDIO_STORAGE_KEY) as AudioStyle | null;
+    return stored && AUDIO_STYLES.includes(stored) ? stored : DEFAULT_AUDIO_STYLE;
   });
   const [frameStyle, setFrameStyle] = useState<FrameStyle>(() => {
     if (typeof window === "undefined") return "none";
@@ -76,6 +90,9 @@ const Index = () => {
     sessionStorage.setItem(RECIPIENT_STORAGE_KEY, recipientMessage);
   }, [recipientMessage]);
   useEffect(() => {
+    sessionStorage.setItem(AUDIO_STORAGE_KEY, audioStyle);
+  }, [audioStyle]);
+  useEffect(() => {
     sessionStorage.setItem(FRAME_STORAGE_KEY, frameStyle);
   }, [frameStyle]);
   useEffect(() => {
@@ -92,7 +109,10 @@ const Index = () => {
   // Auto-open paywall when user lands with 0 credits and tries to interact (web only).
   // Suppress while a generation is in flight so the modal doesn't pop over the loading state.
   const isGenerating =
-    status === "uploading" || status === "generating_video" || status === "finalizing";
+    status === "uploading" ||
+    status === "generating_video" ||
+    status === "rendering_final" ||
+    status === "finalizing";
   useEffect(() => {
     if (!native && noCredits && selectedImage && !isGenerating) {
       setPricingOpen(true);
@@ -196,7 +216,7 @@ const Index = () => {
         return;
       }
     }
-    generate(selectedImage, recipientMessage, motionStyle, frameStyle, motionStyle === "custom" ? customPrompt : undefined);
+    generate(selectedImage, recipientMessage, motionStyle, audioStyle, frameStyle, motionStyle === "custom" ? customPrompt : undefined);
   };
 
   const handleCreateAnother = () => {
@@ -205,12 +225,14 @@ const Index = () => {
     setSavedTransform(null);
     setRecipientMessage("");
     setMotionStyle("wave");
+    setAudioStyle(DEFAULT_AUDIO_STYLE);
     setFrameStyle("none");
     setConsent(false);
     setCustomPrompt("");
     uploadCache.clear();
     sessionStorage.removeItem(MOTION_STORAGE_KEY);
     sessionStorage.removeItem(RECIPIENT_STORAGE_KEY);
+    sessionStorage.removeItem(AUDIO_STORAGE_KEY);
     sessionStorage.removeItem(FRAME_STORAGE_KEY);
     sessionStorage.removeItem(CUSTOM_PROMPT_STORAGE_KEY);
     reset();
@@ -227,8 +249,8 @@ const Index = () => {
           />
           <main className="container max-w-4xl mx-auto px-4 sm:px-6 pb-16">
             <ResultView
-              videoUrl={result.videoUrl}
-              recipientMessage={result.recipientMessage}
+              key={result.generationId ?? result.videoUrl}
+              result={result}
               onCreateAnother={handleCreateAnother}
             />
           </main>
@@ -375,6 +397,23 @@ const Index = () => {
                 onChange={(v) => setFrameStyle(v as FrameStyle)}
                 compact
               />
+
+              <StyleSelector
+                label="Music"
+                options={MUSIC_OPTIONS}
+                value={audioStyle}
+                onChange={(v) => setAudioStyle(v as AudioStyle)}
+                columns="3"
+              >
+                <p className="text-[11px] text-muted-foreground">
+                  <Link
+                    to={MUSIC_CREDITS_PATH}
+                    className="underline underline-offset-2 hover:text-foreground"
+                  >
+                    {MUSIC_CREDIT_SHORT}
+                  </Link>
+                </p>
+              </StyleSelector>
             </div>
 
             {/* Consent */}

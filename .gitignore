@@ -23,6 +23,10 @@ dist-ssr
 *.sln
 *.sw?
 
+# Playwright
+test-results
+playwright-report
+
 # Local environment overrides (never commit real secrets)
 .env
 .env.*

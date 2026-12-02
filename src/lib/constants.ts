@@ -99,6 +99,7 @@ export const MOTION_PROMPTS: Record<Exclude<MotionStyle, 'custom'>, string> = {
 export const STATUS_STEPS = [
   { key: 'uploading', label: 'Uploading image' },
   { key: 'generating_video', label: 'Generating motion' },
+  { key: 'rendering_final', label: 'Adding music and greeting…' },
   { key: 'finalizing', label: 'Finalizing greeting' },
   { key: 'ready', label: 'Ready!' },
 ] as const;

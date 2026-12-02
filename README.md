@@ -1,13 +1,14 @@
 # GifSpark
 
-GifSpark is an AI-powered greeting app that turns a single photo into a 5-second animated reaction (wave, smile, dance, and more), exported as an animated WebP, GIF, or MP4 — with an optional message overlay.
+GifSpark is an AI-powered greeting app that turns a single photo into a 5-second animated reaction (wave, smile, dance, and more), exported as an MP4 with music, or as a silent animated WebP or GIF — with an optional message overlay.
 
 ## Features
 
 - Upload a photo (with in-browser cropping / repositioning) and pick a motion style
 - AI animates the subject(s) using Runway `gen4_turbo`
-- Optional short message burned into the animated WebP / GIF
-- Primary download as animated **WebP**, secondary **GIF**, plus **MP4** under "More format options" (MP4 has no message overlay)
+- Optional short message, drawn identically into the MP4, WebP and GIF (one shared renderer)
+- Background music: Cheerful ("Pinball Spring"), Chill ("Carefree") or none — both by Kevin MacLeod, CC BY 4.0 (see [LICENSES.md](LICENSES.md) and `/legal#music-credits`)
+- Primary download is the **final MP4** (greeting + music, rendered on the server and cached per generation); **WebP** and **GIF** are silent alternatives
 - Session-scoped "Recent Greetings" history
 - Credits system with Stripe checkout, purchase history, and an in-app support chat
 - Native iOS / Android builds via Capacitor (payments are hidden in native builds)
@@ -31,10 +32,10 @@ GifSpark is an AI-powered greeting app that turns a single photo into a 5-second
 
 ### Media Pipeline
 - **Runway gen4_turbo** — image-to-video model (5s, identity-preserving motion)
-- **HTML5 `<canvas>`** — frame capture from the generated video and message text overlay
+- **HTML5 `<canvas>`** — frame capture from the generated video; `src/lib/greetingOverlay.ts` draws the greeting (also exported as a transparent PNG for the MP4)
 - **`@jsquash/webp`** — animated WebP encoding (primary export)
 - **modern-gif** — animated GIF encoding (secondary export)
-- **MP4** — raw Runway output served as a download (no overlay)
+- **Final MP4** — `render-worker/` (Node + ffmpeg on Google Cloud Run) overlays the greeting PNG, mixes a trimmed, faded music excerpt and writes the music credit into the MP4 metadata
 
 ### Backend (Lovable Cloud / Supabase)
 - **Postgres** — `generations` table tracks each greeting (scoped per `user_id`) with Row Level Security
@@ -43,6 +44,7 @@ GifSpark is an AI-powered greeting app that turns a single photo into a 5-second
   - `runway-generate` — kicks off a Runway video generation job
   - `runway-poll` — polls Runway for job completion
   - `video-proxy` — CORS-safe proxy for fetching generated videos in the browser
+  - `render-final` — owner-only: returns the cached final MP4 or asks the render worker to make it (never uses a credit)
   - `create-checkout`, `get-stripe-price`, `payments-webhook` — Stripe credits checkout and webhook handling
   - `support-chat` — AI-powered support chat backed by the Lovable AI Gateway
 
@@ -80,8 +82,10 @@ src/
   pages/           Index (wizard), Auth, Legal, PaymentSuccess, NotFound
   integrations/    Auto-generated Supabase client and types (do not edit)
 supabase/
-  functions/       runway-generate, runway-poll, video-proxy, create-checkout, get-stripe-price, payments-webhook, support-chat
+  functions/       runway-generate, runway-poll, video-proxy, render-final, create-checkout, get-stripe-price, payments-webhook, support-chat
   migrations/      SQL migrations
+render-worker/     ffmpeg service for the final MP4 (Cloud Run): tracks.json, audio/, deploy notes in its README
+e2e/               Playwright tests (npm run test:e2e)
 capacitor.config.ts  Native iOS / Android configuration
 ```
 
@@ -95,8 +99,8 @@ bun run dev
 Run tests:
 
 ```sh
-bun run test          # Vitest
-bunx playwright test  # Playwright e2e
+bun run test          # Vitest (app, render worker, render-final helpers)
+bun run test:e2e      # Playwright e2e against a local Vite server, using installed Google Chrome
 ```
 
 ## Design System
