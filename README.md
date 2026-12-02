@@ -102,6 +102,10 @@ bun run test          # Vitest (app, render worker, render-final helpers)
 bun run test:e2e      # Playwright e2e against a local Vite server, using installed Google Chrome
 ```
 
+The e2e tests mock every backend (Supabase, Runway, the render worker, Stripe) and run at desktop width plus a 390 px phone width for the full create flow.
+
+CI (`.github/workflows/ci.yml`) runs `npm ci`, lint, unit tests, build and the e2e tests on every push and pull request. No secrets are needed.
+
 ## Design System
 
 All colors are defined as HSL CSS variables in `src/index.css` and exposed through Tailwind in `tailwind.config.ts`. Components must use semantic tokens (e.g. `bg-primary`, `text-foreground`, `bg-gradient-soft`) instead of raw color classes.
