@@ -29,6 +29,7 @@ export type Database = {
           user_id: string
           video_url: string | null
         }
+        ComputedFields: never
         Insert: {
           audio_style?: string
           audio_url?: string | null
@@ -67,6 +68,7 @@ export type Database = {
           redeemed_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           credits_added: number
           id?: string
@@ -102,6 +104,7 @@ export type Database = {
           max_redemptions: number | null
           redeemed_count: number
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
@@ -140,6 +143,7 @@ export type Database = {
           stripe_session_id: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount_cents: number
           created_at?: string
@@ -181,6 +185,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           credits?: number
