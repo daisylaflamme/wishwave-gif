@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   ALL_PEOPLE,
   buildCustomAction,
+  CUSTOM_BLOCKED_WORDS,
+  CUSTOM_MOTION_MAX,
+  validateCustomPrompt,
   buildFrameSentence,
   buildPrompt,
   FRAME_FRAGMENTS,
@@ -66,5 +69,31 @@ describe("Runway prompts", () => {
 
   it("falls back to wave for unknown motions", () => {
     expect(buildPrompt("moonwalk")).toContain(MOTION_CONFIG.wave.action);
+  });
+});
+
+describe("validateCustomPrompt (server)", () => {
+  it("rejects missing, non-string and blank input", () => {
+    for (const v of [undefined, null, 42, {}, "", "   "]) {
+      expect(validateCustomPrompt(v)).toEqual({ ok: false, error: "Please describe the motion you want." });
+    }
+  });
+
+  it("trims and enforces the 100-character limit", () => {
+    expect(validateCustomPrompt(`  ${"a".repeat(100)}  `)).toEqual({ ok: true, prompt: "a".repeat(100) });
+    expect(validateCustomPrompt("a".repeat(101))).toEqual({ ok: false, error: `Custom motion must be under ${CUSTOM_MOTION_MAX} characters.` });
+  });
+
+  it.each(CUSTOM_BLOCKED_WORDS)("blocks %s (any case)", (word) => {
+    expect(validateCustomPrompt(`smile and ${word.toUpperCase()}`)).toEqual({
+      ok: false,
+      error: "Please describe only subtle motion for the existing photo.",
+    });
+  });
+
+  it("accepted prompts go into the custom action unchanged", () => {
+    const check = validateCustomPrompt("  wave twice  ");
+    expect(check).toEqual({ ok: true, prompt: "wave twice" });
+    if (check.ok) expect(buildCustomAction(check.prompt)).toContain("ACTION: wave twice.");
   });
 });
