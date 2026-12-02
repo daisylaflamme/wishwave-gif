@@ -36,7 +36,7 @@ export function Header({ onRequireSignIn, onBuyCredits, onLogoClick }: HeaderPro
         <div className="flex items-center" aria-hidden="true" />
 
         <div className="flex flex-wrap items-center justify-end gap-2">
-          {user && onBuyCredits && <CreditsBadge onBuyClick={onBuyCredits} />}
+          {user && <CreditsBadge onBuyClick={onBuyCredits} />}
           {user ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>

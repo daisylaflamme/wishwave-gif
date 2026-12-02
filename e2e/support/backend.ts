@@ -58,12 +58,22 @@ export async function mockEverything(
     signedIn = true,
     purchases = [],
     history = false,
-  }: { credits: number; signedIn?: boolean; purchases?: Record<string, unknown>[]; history?: boolean },
+    native = false,
+  }: { credits: number; signedIn?: boolean; purchases?: Record<string, unknown>[]; history?: boolean; native?: boolean },
 ): Promise<Recorded> {
   const rec: Recorded = { inserts: [], functions: [], uploads: [], stripe: [] };
   const json = (route: Route, body: unknown, status = 200) =>
     route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body), headers: { "access-control-allow-origin": "*" } });
 
+  if (native) {
+    // Like the native runtime: window.Capacitor exists before the app runs, and the Android
+    // bridge makes @capacitor/core report "android" too. No real native calls are made.
+    await page.addInitScript(() => {
+      const w = window as unknown as Record<string, unknown>;
+      w.androidBridge = { postMessage: () => {} };
+      w.Capacitor = { isNativePlatform: () => true, getPlatform: () => "android" };
+    });
+  }
   if (history) {
     await page.addInitScript((id) => sessionStorage.setItem("wishwave:session-generation-ids", JSON.stringify([id])), GEN_ID);
   }

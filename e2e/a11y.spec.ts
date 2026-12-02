@@ -153,6 +153,25 @@ test.describe("dialogs: keyboard, focus and axe", () => {
     await expect(dialog).toBeHidden();
   });
 
+  test("native app: credits badge and 'Manage your account'", async ({ page }) => {
+    await mockEverything(page, { credits: 5, native: true });
+    await page.goto("/");
+    await expect(page.getByText("5 credits left")).toBeVisible();
+    // No purchases or promo codes inside the app (App Store guideline 3.1.1).
+    await expect(page.getByRole("button", { name: "Buy more" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Redeem promo code" })).toHaveCount(0);
+    await checkDialog(page, page.getByRole("button", { name: "Manage" }), "Manage your account", "dialog-native-manage");
+  });
+
+  test("web: credits badge offers Buy more and promo codes", async ({ page }) => {
+    await mockEverything(page, { credits: 5 });
+    await page.goto("/");
+    await expect(page.getByText("5 credits left")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Buy more" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Redeem promo code" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Manage" })).toHaveCount(0);
+  });
+
   test("support chat", async ({ page }) => {
     await mockEverything(page, { credits: 5 });
     await page.goto("/");
