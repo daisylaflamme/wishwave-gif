@@ -12,6 +12,25 @@ const num = (n) => {
 };
 
 /**
+ * The music chain (trim, level, fades, limiter) as a filter-graph fragment, without
+ * input/output labels. Shared by the final MP4 and the app's preview clips so the two
+ * always sound the same.
+ * @param {any} track  entry from tracks.json
+ * @param {any} config parsed tracks.json
+ * @param {number} durationSec
+ */
+export function musicFilter(track, config, durationSec) {
+  const fadeOutStart = Math.max(0, durationSec - config.fadeOutSec);
+  return (
+    `atrim=0:${num(durationSec)},asetpts=PTS-STARTPTS,` +
+    `volume=${num(track.gainDb)}dB,` +
+    `afade=t=in:st=0:d=${num(config.fadeInSec)},` +
+    `afade=t=out:st=${num(fadeOutStart)}:d=${num(config.fadeOutSec)},` +
+    `alimiter=limit=0.891`
+  );
+}
+
+/**
  * @param {object} opts
  * @param {string} opts.input        path to the raw Runway MP4
  * @param {string} opts.output       path for the final MP4
@@ -45,16 +64,7 @@ export function buildFfmpegArgs({ input, output, overlay = null, audioStyle, dur
       `[base][ov]overlay=0:0:format=auto,format=yuv420p[v]`,
     );
   }
-  if (track) {
-    const fadeOutStart = Math.max(0, dur - config.fadeOutSec);
-    filters.push(
-      `[${audioIdx}:a]atrim=0:${num(dur)},asetpts=PTS-STARTPTS,` +
-        `volume=${num(track.gainDb)}dB,` +
-        `afade=t=in:st=0:d=${num(config.fadeInSec)},` +
-        `afade=t=out:st=${num(fadeOutStart)}:d=${num(config.fadeOutSec)},` +
-        `alimiter=limit=0.891[a]`,
-    );
-  }
+  if (track) filters.push(`[${audioIdx}:a]${musicFilter(track, config, dur)}[a]`);
   if (filters.length) args.push("-filter_complex", filters.join(";"));
 
   // Video: re-encode only when we burn in the greeting; otherwise copy it untouched.
@@ -82,4 +92,28 @@ export function buildFfmpegArgs({ input, output, overlay = null, audioStyle, dur
 
   args.push("-t", num(dur), "-movflags", "+faststart", "-f", "mp4", output);
   return args;
+}
+
+/**
+ * ffmpeg args for a music preview clip the app can play before the user chooses:
+ * exactly the excerpt the final MP4 uses (same musicFilter), as a small MP3 with
+ * the CC BY credit in its tags.
+ * @param {{ audioStyle: string, config: any, audioDir: string, output: string }} opts
+ * @returns {string[]}
+ */
+export function buildPreviewArgs({ audioStyle, config, audioDir, output }) {
+  const track = trackFor(config, audioStyle);
+  if (!track) throw new Error(`No music for style "${audioStyle}"`);
+  const dur = config.durationSec;
+  return [
+    "-hide_banner", "-nostdin", "-loglevel", "error", "-y",
+    "-ss", num(track.startSec), "-t", num(dur + 0.5), "-i", `${audioDir}/${track.file}`,
+    "-af", musicFilter(track, config, dur),
+    "-map_metadata", "-1",
+    "-metadata", `title=${track.title} (GifSpark preview)`,
+    "-metadata", `artist=${track.artist}`,
+    "-metadata", `comment=${creditText(config, audioStyle)}`,
+    "-c:a", "libmp3lame", "-b:a", "128k", "-ar", "44100", "-ac", "2",
+    "-t", num(dur), "-f", "mp3", output,
+  ];
 }
