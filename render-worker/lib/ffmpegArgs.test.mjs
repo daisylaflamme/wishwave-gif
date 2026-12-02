@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import config from "../tracks.json";
-import { buildFfmpegArgs } from "./ffmpegArgs.mjs";
+import { buildFfmpegArgs, buildPreviewArgs, musicFilter } from "./ffmpegArgs.mjs";
 
 const base = { input: "/tmp/in.mp4", output: "/tmp/out.mp4", durationSec: 5, config, audioDir: "/app" };
 const valueAfter = (args, flag, from = 0) => args[args.indexOf(flag, from) + 1];
@@ -74,5 +74,22 @@ describe("buildFfmpegArgs", () => {
   it("treats unknown styles as No music", () => {
     const args = buildFfmpegArgs({ ...base, overlay: "/tmp/o.png", audioStyle: "static" });
     expect(args).toContain("-an");
+  });
+});
+
+describe("music previews match the final mix", () => {
+  it.each(["cheerful", "chill"])("%s preview uses the same start, chain and credit as the MP4", (style) => {
+    const preview = buildPreviewArgs({ audioStyle: style, config, audioDir: "/app", output: "/out/p.mp3" });
+    const final = buildFfmpegArgs({ ...base, audioStyle: style, durationSec: config.durationSec });
+    const track = config.tracks[style];
+    expect(valueAfter(preview, "-ss")).toBe(String(track.startSec));
+    expect(valueAfter(final, "-filter_complex")).toContain(`]${musicFilter(track, config, config.durationSec)}[a]`);
+    expect(valueAfter(preview, "-af")).toBe(musicFilter(track, config, config.durationSec));
+    expect(preview.find((a) => a.startsWith("comment="))).toBe(final.find((a) => a.startsWith("comment=")));
+    expect(preview.at(-1)).toBe("/out/p.mp3");
+  });
+
+  it("has no preview for No music", () => {
+    expect(() => buildPreviewArgs({ audioStyle: "none", config, audioDir: "/app", output: "x" })).toThrow();
   });
 });

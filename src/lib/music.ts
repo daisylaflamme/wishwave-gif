@@ -25,6 +25,17 @@ export const MUSIC_OPTIONS: readonly { id: AudioStyle; label: string; icon: stri
 
 export const DEFAULT_AUDIO_STYLE: AudioStyle = "cheerful";
 
+export type PreviewStyle = Exclude<AudioStyle, "none">;
+
+/**
+ * 5-second preview clips (the exact excerpt used in the final MP4), bundled in
+ * public/audio/. Regenerate with: node render-worker/scripts/make-previews.mjs
+ */
+export const MUSIC_PREVIEW_URLS: Record<PreviewStyle, string> = {
+  cheerful: `${import.meta.env.BASE_URL}audio/preview-cheerful.mp3`,
+  chill: `${import.meta.env.BASE_URL}audio/preview-chill.mp3`,
+};
+
 /** Exact CC BY 4.0 credit lines for a style; null for "No music". */
 export function creditLines(style: unknown): string[] | null {
   return creditLinesFor(MUSIC_CONFIG, style);

@@ -32,11 +32,12 @@ import {
   type AudioStyle,
 } from "@/lib/music";
 import { useGeneration } from "@/hooks/useGeneration";
+import { useMusicPreview } from "@/hooks/useMusicPreview";
 import { useAuth } from "@/hooks/useAuth";
 import { useCredits } from "@/hooks/useCredits";
 import { uploadCache } from "@/lib/uploadCache";
 import type { CropTransform } from "@/lib/imageCrop";
-import { Wand2, ShoppingCart, ExternalLink } from "lucide-react";
+import { Wand2, ShoppingCart, ExternalLink, Play, Square } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { isNativeApp, openExternal } from "@/lib/platform";
 
@@ -186,6 +187,15 @@ const Index = () => {
     setSavedTransform(null);
     uploadCache.clear();
   };
+
+  const preview = useMusicPreview();
+  const previewLabel = MUSIC_OPTIONS.find((o) => o.id === preview.playingId)?.label;
+
+  // Never keep a preview playing once generation starts or a result is shown.
+  useEffect(() => {
+    if (status !== "idle") preview.stop();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status]);
 
   const handleGenerate = () => {
     if (!requireAuth()) return;
@@ -405,7 +415,34 @@ const Index = () => {
                 value={audioStyle}
                 onChange={(v) => setAudioStyle(v as AudioStyle)}
                 columns="3"
+                renderAccessory={(option) => {
+                  if (option.id === "none") return null;
+                  const id = option.id as "cheerful" | "chill";
+                  const playing = preview.playingId === id;
+                  return (
+                    <button
+                      type="button"
+                      onClick={() => preview.toggle(id)}
+                      aria-pressed={playing}
+                      aria-label={`${playing ? "Stop" : "Play"} ${option.label} preview`}
+                      className="inline-flex items-center justify-center gap-1.5 rounded-full border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground/80 transition-colors hover:border-primary/40 hover:text-foreground aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                    >
+                      {playing ? <Square className="h-3 w-3 fill-current" aria-hidden /> : <Play className="h-3 w-3 fill-current" aria-hidden />}
+                      {playing ? "Stop" : "Listen"}
+                    </button>
+                  );
+                }}
               >
+                <audio
+                  ref={preview.audioRef}
+                  onEnded={preview.onEnded}
+                  preload="none"
+                  data-testid="music-preview-audio"
+                  className="hidden"
+                />
+                <p role="status" aria-live="polite" className="sr-only">
+                  {previewLabel ? `Playing ${previewLabel} preview` : ""}
+                </p>
                 <p className="text-[11px] text-muted-foreground">
                   <Link
                     to={MUSIC_CREDITS_PATH}

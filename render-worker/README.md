@@ -67,4 +67,4 @@ Smoke test: `curl https://<cloud-run-url>/health` should print `ok`. (Don't use 
 On a brand-new project the first deploy can fail with `PERMISSION_DENIED ... serviceusage.services.use` right after enabling the APIs. It's a propagation delay; retry after a few minutes.
 
 ## Changing music
-Edit `tracks.json` (`startSec`, `gainDb`) and redeploy. Cached final MP4s are not re-rendered automatically. To rebuild one, clear its `generations.audio_url` and delete `{uid}/{genId}.final.mp4`.
+Edit `tracks.json` (`startSec`, `gainDb`), then regenerate the app's preview clips (`public/audio/preview-*.mp3`, played by the Listen buttons) with `node render-worker/scripts/make-previews.mjs` (uses the same `musicFilter` as the final MP4), and redeploy. Cached final MP4s are not re-rendered automatically. To rebuild one, clear its `generations.audio_url` and delete `{uid}/{genId}.final.mp4`.

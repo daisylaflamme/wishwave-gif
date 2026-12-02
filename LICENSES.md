@@ -23,4 +23,6 @@ http://creativecommons.org/licenses/by/4.0/
 
 License: <http://creativecommons.org/licenses/by/4.0/>
 
+Preview clips: the app plays these exact 5-second excerpts before the user chooses a track. They're stored as `public/audio/preview-cheerful.mp3` and `public/audio/preview-chill.mp3`, made by `render-worker/scripts/make-previews.mjs`, with the same credit in their MP3 tags.
+
 Changes made: a 5-second excerpt is trimmed (Pinball Spring from 0:17, Carefree from 0:00), its level set to about -16 LUFS and a short fade added, then mixed under the generated video. Settings are in `render-worker/tracks.json`.

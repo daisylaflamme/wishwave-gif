@@ -19,6 +19,11 @@ interface StyleSelectorProps {
   /** Extra content under the options (e.g. a credit line). */
   children?: ReactNode;
   columns?: "2-3" | "3";
+  /**
+   * Optional control shown under an option's card (e.g. a Listen button). It sits
+   * next to the radio, not inside it, because buttons can't be nested.
+   */
+  renderAccessory?: (option: StyleOption) => ReactNode;
 }
 
 /**
@@ -34,6 +39,7 @@ export function StyleSelector({
   compact = false,
   children,
   columns = "2-3",
+  renderAccessory,
 }: StyleSelectorProps) {
   const labelId = useId();
   return (
@@ -52,7 +58,7 @@ export function StyleSelector({
       >
         {options.map((option) => {
           const descId = `${labelId}-${option.id}-desc`;
-          return (
+          const item = (
             <RadioGroupPrimitive.Item
               key={option.id}
               value={option.id}
@@ -73,6 +79,13 @@ export function StyleSelector({
                 {option.description}
               </span>
             </RadioGroupPrimitive.Item>
+          );
+          if (!renderAccessory || compact) return item;
+          return (
+            <div key={option.id} className="flex flex-col gap-1.5 [&>button[role=radio]]:w-full [&>button[role=radio]]:flex-1">
+              {item}
+              {renderAccessory(option)}
+            </div>
           );
         })}
       </RadioGroupPrimitive.Root>
