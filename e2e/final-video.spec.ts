@@ -219,6 +219,28 @@ test.describe("final MP4 with music and greeting", () => {
   });
 });
 
+test.describe("logo", () => {
+  test("goes home from the sign-in page", async ({ page }) => {
+    await mockBackend(page, "fallback", { signedIn: false });
+    await page.goto("/auth");
+    await page.getByRole("link", { name: /^GifSpark/ }).click();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole("radiogroup", { name: "Music" })).toBeVisible();
+  });
+
+  test("leaves the result screen for the start screen; the greeting stays in history", async ({ page }) => {
+    await mockBackend(page, "overlay-missing-then-ready");
+    await openHistoryItem(page);
+    await expect(page.getByTestId("result-video")).toBeVisible();
+
+    await page.getByRole("link", { name: /^GifSpark/ }).click();
+    await expect(page.getByTestId("result-video")).toHaveCount(0);
+    await expect(page.getByRole("radiogroup", { name: "Music" })).toBeVisible();
+    await expect(page.getByText("Recent Greetings")).toBeVisible();
+    await expect(page.getByText(MESSAGE)).toBeVisible();
+  });
+});
+
 test.describe("music picker and credits", () => {
   test("music radio group works with the keyboard", async ({ page }) => {
     await mockBackend(page, "fallback", { signedIn: false });

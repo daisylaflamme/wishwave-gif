@@ -16,11 +16,18 @@ import { isNativeApp } from "@/lib/platform";
 interface HeaderProps {
   onRequireSignIn?: () => void;
   onBuyCredits?: () => void;
+  /** Runs when the logo is clicked (e.g. leave the result screen, which is also "/"). */
+  onLogoClick?: () => void;
 }
 
-export function Header({ onRequireSignIn, onBuyCredits }: HeaderProps) {
+export function Header({ onRequireSignIn, onBuyCredits, onLogoClick }: HeaderProps) {
   const { user, signOut } = useAuth();
   const native = isNativeApp();
+
+  const handleLogoClick = () => {
+    onLogoClick?.();
+    window.scrollTo({ top: 0 });
+  };
 
   return (
     <header className="w-full px-4 sm:px-6 pt-safe pb-8 sm:pb-12">
@@ -73,14 +80,20 @@ export function Header({ onRequireSignIn, onBuyCredits }: HeaderProps) {
 
       {/* Hero title */}
       <div className="text-center max-w-2xl mx-auto">
-        <div className="flex items-center justify-center gap-2 mb-3">
-          <Sparkles className="h-7 w-7 sm:h-8 sm:w-8 text-primary" />
-          <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
-            <span>GifSpark</span>
+        <h1 className="mb-3">
+          <Link
+            to="/"
+            onClick={handleLogoClick}
+            className="inline-flex items-center justify-center gap-2 rounded-xl px-2 transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          >
+            <Sparkles className="h-7 w-7 sm:h-8 sm:w-8 text-primary" aria-hidden />
+            <span className="text-3xl sm:text-4xl md:text-5xl font-bold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
+              GifSpark
+            </span>
             <span className="sr-only"> — Animated photos from portraits</span>
-          </h1>
-          <Sparkles className="h-7 w-7 sm:h-8 sm:w-8 text-accent" />
-        </div>
+            <Sparkles className="h-7 w-7 sm:h-8 sm:w-8 text-accent" aria-hidden />
+          </Link>
+        </h1>
         <p className="text-base sm:text-lg text-muted-foreground leading-relaxed px-4">
           Turn one portrait into a{" "}
           <span className="text-foreground font-medium">shareable animated photo</span>{" "}

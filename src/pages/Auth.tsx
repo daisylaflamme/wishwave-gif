@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Navigate, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { Button } from "@/components/ui/button";
 import { Sparkles, Loader2 } from "lucide-react";
@@ -81,13 +81,18 @@ export default function Auth() {
         <meta property="og:url" content="https://gifspark.lovable.app/auth" />
       </Helmet>
       <div className="w-full max-w-md bg-card rounded-2xl shadow-lg border p-8 text-center space-y-6">
-        <div className="flex items-center justify-center gap-2">
-          <Sparkles className="h-7 w-7 text-primary" />
-          <h1 className="text-3xl font-bold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
-            <span>GifSpark</span>
+        <h1>
+          <Link
+            to="/"
+            className="inline-flex items-center justify-center gap-2 rounded-xl px-2 transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          >
+            <Sparkles className="h-7 w-7 text-primary" aria-hidden />
+            <span className="text-3xl font-bold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
+              GifSpark
+            </span>
             <span className="sr-only"> — Sign in</span>
-          </h1>
-        </div>
+          </Link>
+        </h1>
         <div className="space-y-2">
           <h2 className="text-lg font-semibold text-foreground">
             {isNativeBridge ? "Signing you in…" : "Sign in to continue"}

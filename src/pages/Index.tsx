@@ -246,6 +246,7 @@ const Index = () => {
           <Header
             onRequireSignIn={() => setSignInOpen(true)}
             onBuyCredits={native ? undefined : () => setPricingOpen(true)}
+            onLogoClick={handleCreateAnother}
           />
           <main className="container max-w-4xl mx-auto px-4 sm:px-6 pb-16">
             <ResultView
