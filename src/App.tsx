@@ -18,6 +18,7 @@ const PaymentSuccess = lazy(() => import("./pages/PaymentSuccess.tsx"));
 const PaymentCancel = lazy(() => import("./pages/PaymentCancel.tsx"));
 const PaymentHistory = lazy(() => import("./pages/PaymentHistory.tsx"));
 const NotFound = lazy(() => import("./pages/NotFound.tsx"));
+const OAuthConsent = lazy(() => import("./pages/OAuthConsent.tsx"));
 
 const queryClient = new QueryClient();
 
@@ -111,6 +112,7 @@ const App = () => (
                 path="/payment-history"
                 element={isNativeApp() ? <Navigate to="/" replace /> : <PaymentHistory />}
               />
+              <Route path="/.lovable/oauth/consent" element={<OAuthConsent />} />
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
               <Route path="*" element={<NotFound />} />
             </Routes>

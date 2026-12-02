@@ -12,6 +12,7 @@ import { GenerationHistory } from "@/components/GenerationHistory";
 import { GifInfo } from "@/components/GifInfo";
 import { ConfettiBackground } from "@/components/ConfettiBackground";
 import { SignInDialog } from "@/components/SignInDialog";
+import { CreationAgentTools } from "@/components/CreationAgentTools";
 const PricingModal = lazy(() =>
   import("@/components/PricingModal").then((m) => ({ default: m.PricingModal }))
 );
@@ -296,6 +297,22 @@ const Index = () => {
           onBuyCredits={native ? undefined : () => setPricingOpen(true)}
         />
 
+        <CreationAgentTools
+          editable={status === "idle"}
+          signedIn={!!user}
+          creditsLoading={creditsLoading}
+          credits={credits}
+          hasPhoto={!!selectedImage}
+          motionStyle={motionStyle}
+          customPrompt={customPrompt}
+          frameStyle={frameStyle}
+          message={recipientMessage}
+          onMotionChange={(style, prompt) => {
+            setMotionStyle(style);
+            if (prompt !== undefined) setCustomPrompt(prompt);
+          }}
+          onFrameChange={setFrameStyle}
+        />
         <main className="container max-w-2xl mx-auto px-4 sm:px-6 pb-16">
           <div className="bg-card rounded-2xl shadow-lg border p-6 md:p-8 space-y-8">
             {/* Step 1: Upload */}

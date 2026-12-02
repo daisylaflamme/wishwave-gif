@@ -9,6 +9,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { isNativeApp } from "@/lib/platform";
 import { signInWithManagedGoogle } from "@/lib/managedGoogleAuth";
+import { oauthReturnPath } from "@/lib/oauth-return-path";
 
 const NATIVE_CALLBACK_SCHEME = "gifspark://auth/callback";
 const WEB_AUTH_URL = siteUrl("/auth?native=1");
@@ -18,6 +19,8 @@ export default function Auth() {
   const { toast } = useToast();
   const [searchParams] = useSearchParams();
   const isNativeBridge = searchParams.get("native") === "1";
+  // Where to go after sign-in (e.g. back to an app-connection approval page).
+  const next = oauthReturnPath(searchParams.get("next"));
 
   useEffect(() => {
     document.title = "Sign in — GifSpark";
@@ -39,7 +42,7 @@ export default function Auth() {
   if (loading) return null;
   // On the native-bridge page, never redirect — we want to stay here so the
   // effect above can hand the session back to the native shell.
-  if (session && !isNativeBridge) return <Navigate to="/" replace />;
+  if (session && !isNativeBridge) return <Navigate to={next} replace />;
 
   const handleGoogle = async () => {
     if (isNativeApp()) {
@@ -59,7 +62,7 @@ export default function Auth() {
     }
 
     const result = await signInWithManagedGoogle({
-      redirect_uri: window.location.origin,
+      redirect_uri: next === "/" ? window.location.origin : new URL(next, window.location.origin).href,
     });
     if (result.error) {
       toast({
