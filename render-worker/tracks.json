@@ -1,0 +1,29 @@
+{
+  "$comment": "Single source of truth for background music. Used by the render worker (ffmpeg args + MP4 metadata) and by the web app (picker, Legal page). startSec/gainDb were measured on 2026-12-01: each 5 s excerpt is normalised to about -18 dBFS RMS with peaks at or below -1 dBFS.",
+  "durationSec": 5,
+  "fadeInSec": 0.05,
+  "fadeOutSec": 0.8,
+  "tracks": {
+    "cheerful": {
+      "label": "Cheerful",
+      "title": "Pinball Spring",
+      "artist": "Kevin MacLeod",
+      "file": "audio/cheerful-pinball-spring.mp3",
+      "startSec": 17,
+      "gainDb": -6
+    },
+    "chill": {
+      "label": "Chill",
+      "title": "Carefree",
+      "artist": "Kevin MacLeod",
+      "file": "audio/chill-carefree.mp3",
+      "startSec": 0,
+      "gainDb": 5.8
+    }
+  },
+  "license": {
+    "name": "Creative Commons: By Attribution 4.0 License",
+    "url": "http://creativecommons.org/licenses/by/4.0/",
+    "source": "incompetech.com"
+  }
+}
