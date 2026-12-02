@@ -28,7 +28,7 @@ function NativeShell() {
 
   useEffect(() => {
     if (!isNativeApp()) return;
-    let cleanups: Array<() => void> = [];
+    const cleanups: Array<() => void> = [];
 
     (async () => {
       try {
