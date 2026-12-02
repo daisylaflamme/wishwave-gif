@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
+import { siteUrl } from "@/lib/site";
 import {
   ArrowLeft,
   Shield,
@@ -38,10 +39,10 @@ const Legal = () => {
       <Helmet>
         <title>Trust & Safety — GifSpark</title>
         <meta name="description" content="How GifSpark handles consent, privacy, AI disclosure, and abuse reporting for animated photos." />
-        <link rel="canonical" href="https://gifspark.lovable.app/legal" />
+        <link rel="canonical" href={siteUrl("/legal")} />
         <meta property="og:title" content="Trust & Safety — GifSpark" />
         <meta property="og:description" content="Consent, privacy, AI disclosure, and abuse reporting at GifSpark." />
-        <meta property="og:url" content="https://gifspark.lovable.app/legal" />
+        <meta property="og:url" content={siteUrl("/legal")} />
       </Helmet>
       <main className="container max-w-3xl mx-auto px-4 py-10">
         <Button asChild variant="ghost" size="sm" className="mb-6 gap-1.5">

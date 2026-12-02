@@ -47,7 +47,9 @@ serve(async (req) => {
     // Server-side allowlist for return URLs to prevent open-redirect abuse.
     // Never trust client-supplied returnUrl or the Origin header.
     const ALLOWED_RETURN_ORIGINS = new Set<string>([
-      "https://gifspark.lovable.app",
+      "https://gifspark.app",
+      "https://www.gifspark.app",
+      "https://gifspark.lovable.app", // old address, still redirects to gifspark.app
       "https://id-preview--5f66f100-340b-4e24-8685-8eadea090d4c.lovable.app",
       "http://localhost:5173",
       "http://localhost:8080",
@@ -55,7 +57,7 @@ serve(async (req) => {
     ]);
     const RETURN_PATH = "/payment-success?session_id={CHECKOUT_SESSION_ID}";
 
-    let safeReturnUrl = `https://gifspark.lovable.app${RETURN_PATH}`;
+    let safeReturnUrl = `https://gifspark.app${RETURN_PATH}`;
     if (typeof returnUrl === "string" && returnUrl.length > 0) {
       try {
         const parsed = new URL(returnUrl);

@@ -33,6 +33,7 @@ import {
 } from "@/lib/music";
 import { useGeneration } from "@/hooks/useGeneration";
 import { useMusicPreview } from "@/hooks/useMusicPreview";
+import { SITE_URL, siteUrl } from "@/lib/site";
 import { creditsRemainingText, hasNoCredits, outOfCreditsAction, shouldAutoOpenPaywall } from "@/lib/creditGate";
 import { useAuth } from "@/hooks/useAuth";
 import { useCredits } from "@/hooks/useCredits";
@@ -42,7 +43,7 @@ import { Wand2, ShoppingCart, ExternalLink, Play, Square } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { isNativeApp, openExternal } from "@/lib/platform";
 
-const WEB_APP_URL = "https://gifspark.lovable.app";
+const WEB_APP_URL = SITE_URL;
 
 const MOTION_STORAGE_KEY = "wishwave:motionStyle";
 const RECIPIENT_STORAGE_KEY = "wishwave:recipientMessage";
@@ -283,10 +284,10 @@ const Index = () => {
       <Helmet>
         <title>GifSpark — Animate your photos in seconds</title>
         <meta name="description" content="Turn any portrait into a shareable animated photo. Download as MP4, animated WebP, or GIF. AI-powered, ready in seconds." />
-        <link rel="canonical" href="https://gifspark.lovable.app/" />
+        <link rel="canonical" href={siteUrl("/")} />
         <meta property="og:title" content="GifSpark — Animate your photos in seconds" />
         <meta property="og:description" content="Turn any portrait into a shareable animated photo. Download as MP4, animated WebP, or GIF." />
-        <meta property="og:url" content="https://gifspark.lovable.app/" />
+        <meta property="og:url" content={siteUrl("/")} />
       </Helmet>
       <ConfettiBackground />
       <div className="relative z-10">

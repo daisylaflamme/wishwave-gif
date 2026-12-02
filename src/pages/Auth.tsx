@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
+import { siteUrl } from "@/lib/site";
 import { Helmet } from "react-helmet-async";
 import { Button } from "@/components/ui/button";
 import { Sparkles, Loader2 } from "lucide-react";
@@ -10,7 +11,7 @@ import { isNativeApp } from "@/lib/platform";
 import { signInWithManagedGoogle } from "@/lib/managedGoogleAuth";
 
 const NATIVE_CALLBACK_SCHEME = "gifspark://auth/callback";
-const WEB_AUTH_URL = "https://gifspark.lovable.app/auth?native=1";
+const WEB_AUTH_URL = siteUrl("/auth?native=1");
 
 export default function Auth() {
   const { session, loading } = useAuth();
@@ -74,11 +75,11 @@ export default function Auth() {
       <Helmet>
         <title>Sign in to GifSpark</title>
         <meta name="description" content="Sign in to GifSpark to turn your portraits into animated photos and short videos." />
-        <link rel="canonical" href="https://gifspark.lovable.app/auth" />
+        <link rel="canonical" href={siteUrl("/auth")} />
         <meta name="robots" content="noindex" />
         <meta property="og:title" content="Sign in to GifSpark" />
         <meta property="og:description" content="Sign in to GifSpark to turn your portraits into animated photos." />
-        <meta property="og:url" content="https://gifspark.lovable.app/auth" />
+        <meta property="og:url" content={siteUrl("/auth")} />
       </Helmet>
       <div className="w-full max-w-md bg-card rounded-2xl shadow-lg border p-8 text-center space-y-6">
         <h1>
