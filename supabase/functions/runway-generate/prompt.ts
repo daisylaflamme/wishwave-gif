@@ -53,15 +53,26 @@ export const CUSTOM_BLOCKED_WORDS = [
   "new person", "extra people", "weapon", "explode", "naked", "remove clothes",
 ];
 
-/** Server-side check of a custom motion prompt (same messages the API has always returned). */
+export const CUSTOM_BLOCKED_MESSAGE = "Please describe a movement for the people in the photo. Camera moves, style changes and new people or objects aren't supported.";
+
+/** Same rule as the app's containsBlockedTerm: a term must start a word ("snaked" is fine, "zoomed" is not). */
+export function containsBlockedTerm(text: string, terms: readonly string[]): boolean {
+  const lowered = text.toLowerCase();
+  return terms.some((term) => {
+    const pattern = term
+      .split(/\s+/)
+      .map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+      .join("\\s+");
+    return new RegExp(`(?:^|[^\\p{L}\\p{N}])${pattern}`, "u").test(lowered);
+  });
+}
+
+/** Server-side check of a custom motion prompt. */
 export function validateCustomPrompt(input: unknown): { ok: true; prompt: string } | { ok: false; error: string } {
   const raw = typeof input === "string" ? input.trim() : "";
   if (!raw) return { ok: false, error: "Please describe the motion you want." };
   if (raw.length > CUSTOM_MOTION_MAX) return { ok: false, error: `Custom motion must be under ${CUSTOM_MOTION_MAX} characters.` };
-  const lowered = raw.toLowerCase();
-  if (CUSTOM_BLOCKED_WORDS.some((w) => lowered.includes(w))) {
-    return { ok: false, error: "Please describe only subtle motion for the existing photo." };
-  }
+  if (containsBlockedTerm(raw, CUSTOM_BLOCKED_WORDS)) return { ok: false, error: CUSTOM_BLOCKED_MESSAGE };
   return { ok: true, prompt: raw };
 }
 

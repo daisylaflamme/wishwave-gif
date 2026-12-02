@@ -86,8 +86,20 @@ describe("useGeneration — credits and failures", () => {
     expect(invoke.mock.calls.map(fnName)).toEqual(["runway-generate"]); // never polls
   });
 
-  it("out of credits (HTTP 402): current behaviour shows a generic error and does not refresh credits", async () => {
-    // supabase-js turns non-2xx responses into `error`, so the server's friendly text is not shown.
+  it("out of credits (HTTP 402): shows the server's message and refreshes the balance", async () => {
+    // supabase-js reports non-2xx as `error`; the body is read back from error.context.
+    const context = new Response(JSON.stringify({ error: "You're out of GIF credits. Please buy more to continue.", outOfCredits: true }), {
+      status: 402,
+      headers: { "content-type": "application/json" },
+    });
+    invoke.mockResolvedValue({ data: null, error: { message: "Edge Function returned a non-2xx status code", context } });
+    const { hook, creditRefreshes } = setup();
+    await runGenerate(hook);
+    expect(hook.result.current.error).toBe("You're out of GIF credits. Please buy more to continue.");
+    expect(creditRefreshes()).toBe(1);
+  });
+
+  it("other non-2xx without a readable body keeps the generic message", async () => {
     invoke.mockResolvedValue({ data: null, error: { message: "Edge Function returned a non-2xx status code" } });
     const { hook, creditRefreshes } = setup();
     await runGenerate(hook);
@@ -95,7 +107,20 @@ describe("useGeneration — credits and failures", () => {
     expect(creditRefreshes()).toBe(0);
   });
 
-  it("Runway fails later (poll FAILED): error shown, no refund/credit refresh (known gap)", async () => {
+  it("Runway fails later (poll FAILED): shows the refund message and refreshes credits", async () => {
+    invoke.mockImplementation(async (name: string) =>
+      name === "runway-generate"
+        ? { data: { jobId: "job-1" }, error: null }
+        : { data: { status: "FAILED", refunded: true, error: "Video generation failed. Your credit has been refunded — please try again with a different photo." }, error: null },
+    );
+    const { hook, creditRefreshes } = setup();
+    await runGenerate(hook);
+    expect(hook.result.current.error).toMatch(/credit has been refunded/);
+    expect(creditRefreshes()).toBe(1);
+    expect(ensureFinalVideo).not.toHaveBeenCalled();
+  });
+
+  it("older server without a refund message still shows a clear error", async () => {
     invoke.mockImplementation(async (name: string) =>
       name === "runway-generate" ? { data: { jobId: "job-1" }, error: null } : { data: { status: "FAILED" }, error: null },
     );
@@ -103,17 +128,37 @@ describe("useGeneration — credits and failures", () => {
     await runGenerate(hook);
     expect(hook.result.current.error).toBe("Video generation failed. Try with a different photo.");
     expect(creditRefreshes()).toBe(0);
-    expect(ensureFinalVideo).not.toHaveBeenCalled();
   });
 
-  it("gives up after 60 polls (5 minutes) with a timeout error", async () => {
-    invoke.mockImplementation(async (name: string) =>
-      name === "runway-generate" ? { data: { jobId: "job-1" }, error: null } : { data: { status: "RUNNING" }, error: null },
-    );
-    const { hook } = setup();
+  it("after 60 polls (5 minutes) it abandons the job: refund message + credit refresh", async () => {
+    invoke.mockImplementation(async (name: string, opts: { body: { abandon?: boolean } }) => {
+      if (name === "runway-generate") return { data: { jobId: "job-1" }, error: null };
+      if (opts.body.abandon) {
+        return { data: { status: "ABANDONED", refunded: true, error: "This took longer than expected, so we stopped it. Your credit has been refunded — please try again." }, error: null };
+      }
+      return { data: { status: "RUNNING" }, error: null };
+    });
+    const { hook, creditRefreshes } = setup();
     await runGenerate(hook);
-    expect(hook.result.current.error).toBe("Video generation timed out");
-    expect(invoke.mock.calls.filter((c) => fnName(c) === "runway-poll")).toHaveLength(60);
+    const polls = invoke.mock.calls.filter((c) => fnName(c) === "runway-poll");
+    expect(polls).toHaveLength(61);
+    expect(polls.at(-1)?.[1]).toEqual({ body: { jobId: "job-1", generationId: "gen-1", abandon: true } });
+    expect(hook.result.current.error).toMatch(/stopped it\. Your credit has been refunded/);
+    expect(creditRefreshes()).toBe(1);
+  });
+
+  it("if the video finishes just as the app gives up, the user still gets it", async () => {
+    invoke.mockImplementation(async (name: string, opts: { body: { abandon?: boolean } }) => {
+      if (name === "runway-generate") return { data: { jobId: "job-1" }, error: null };
+      if (opts.body.abandon) return { data: { status: "SUCCEEDED", videoUrl: "https://x/late.mp4" }, error: null };
+      return { data: { status: "RUNNING" }, error: null };
+    });
+    ensureFinalVideo.mockResolvedValue({ finalUrl: "https://x/final.mp4", renderError: null });
+    const { hook, creditRefreshes } = setup();
+    await runGenerate(hook);
+    expect(hook.result.current.status).toBe("ready");
+    expect(hook.result.current.result?.videoUrl).toBe("https://x/late.mp4");
+    expect(creditRefreshes()).toBe(0);
   });
 
   it("a failed music/greeting render never fails the generation (no credit effect)", async () => {

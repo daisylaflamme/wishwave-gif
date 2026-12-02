@@ -4,6 +4,7 @@ import type { MotionStyle, FrameStyle } from "@/lib/constants";
 import type { AudioStyle } from "@/lib/music";
 import { sanitizeMessage } from "@/lib/greetingOverlay";
 import { ensureFinalVideo, type GenerationResult } from "@/lib/finalVideo";
+import { functionErrorBody, functionErrorStatus } from "@/lib/functionError";
 
 import { useQueryClient } from "@tanstack/react-query";
 import { addSessionGenerationId } from "@/lib/sessionGenerations";
@@ -21,6 +22,10 @@ export function useGeneration() {
     result: null,
   });
   const queryClient = useQueryClient();
+  const refreshCredits = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: ["user_credits"] }),
+    [queryClient],
+  );
 
   const generate = useCallback(
     async (
@@ -82,9 +87,16 @@ export function useGeneration() {
           body: { imageUrl, motionStyle, frameStyle, customPrompt, generationId: generation.id },
         });
 
-        if (videoResponse.error) throw new Error(`Video generation failed: ${videoResponse.error.message}`);
+        if (videoResponse.error) {
+          // Non-2xx: show the server's own message (e.g. 402 out of credits) and refresh
+          // the balance when credits are involved.
+          const body = await functionErrorBody(videoResponse.error);
+          if (functionErrorStatus(videoResponse.error) === 402 || body?.refunded) refreshCredits();
+          if (typeof body?.error === "string") throw new Error(body.error);
+          throw new Error(`Video generation failed: ${videoResponse.error.message}`);
+        }
         if (videoResponse.data?.error) {
-          queryClient.invalidateQueries({ queryKey: ["user_credits"] });
+          refreshCredits();
           throw new Error(videoResponse.data.error);
         }
 
@@ -105,11 +117,24 @@ export function useGeneration() {
             videoUrl = pollResponse.data.videoUrl;
             break;
           } else if (pollResponse.data.status === "FAILED") {
-            throw new Error("Video generation failed. Try with a different photo.");
+            if (pollResponse.data.refunded) refreshCredits();
+            throw new Error(pollResponse.data.error ?? "Video generation failed. Try with a different photo.");
           }
         }
 
-        if (!videoUrl) throw new Error("Video generation timed out");
+        if (!videoUrl) {
+          // Waited 5 minutes: one last poll that either delivers a just-finished video or
+          // stops the job and refunds the credit on the server.
+          const last = await supabase.functions.invoke("runway-poll", {
+            body: { jobId, generationId: generation.id, abandon: true },
+          });
+          if (!last.error && last.data?.status === "SUCCEEDED" && last.data.videoUrl) {
+            videoUrl = last.data.videoUrl;
+          } else {
+            if (last.data?.refunded) refreshCredits();
+            throw new Error(last.data?.error ?? "Video generation timed out");
+          }
+        }
 
         // 5. Add music and greeting on the server. A failure here never fails the
         //    generation (and never costs a credit): we fall back to the original.
@@ -132,7 +157,7 @@ export function useGeneration() {
         setState((s) => ({ ...s, status: "idle", error: errMessage }));
       }
     },
-    [queryClient],
+    [queryClient, refreshCredits],
   );
 
   const reset = useCallback(() => {

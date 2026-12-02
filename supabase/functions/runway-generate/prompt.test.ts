@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   ALL_PEOPLE,
   buildCustomAction,
+  CUSTOM_BLOCKED_MESSAGE,
   CUSTOM_BLOCKED_WORDS,
   CUSTOM_MOTION_MAX,
   validateCustomPrompt,
@@ -87,7 +88,7 @@ describe("validateCustomPrompt (server)", () => {
   it.each(CUSTOM_BLOCKED_WORDS)("blocks %s (any case)", (word) => {
     expect(validateCustomPrompt(`smile and ${word.toUpperCase()}`)).toEqual({
       ok: false,
-      error: "Please describe only subtle motion for the existing photo.",
+      error: CUSTOM_BLOCKED_MESSAGE,
     });
   });
 
