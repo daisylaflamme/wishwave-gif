@@ -317,9 +317,13 @@ const Index = () => {
                 Upload a Photo
               </h2>
               <p className="text-sm text-muted-foreground -mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
-                <span>One portrait → an animated photo (short looping video) in seconds.</span>
-                <span className="text-muted-foreground" aria-hidden="true">·</span>
+                <span>One portrait → a short looping animation in seconds.</span>
+                <span className="hidden text-muted-foreground sm:inline" aria-hidden="true">·</span>
                 <GifInfo />
+              </p>
+              <p className="text-sm text-foreground">
+                You'll get <strong className="font-semibold">3 files to download</strong>: an animated GIF, an
+                animated WebP, and a video with music. Your message is on all three.
               </p>
               <ImageUpload
                 onImageSelect={handleImageSelect}
@@ -423,6 +427,7 @@ const Index = () => {
 
               <StyleSelector
                 label="Music"
+                hint="Video only — GIF and WebP are silent"
                 options={MUSIC_OPTIONS}
                 value={audioStyle}
                 onChange={(v) => setAudioStyle(v as AudioStyle)}

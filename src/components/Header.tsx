@@ -95,9 +95,9 @@ export function Header({ onRequireSignIn, onBuyCredits, onLogoClick }: HeaderPro
           </Link>
         </h1>
         <p className="text-base sm:text-lg text-muted-foreground leading-relaxed px-4">
-          Turn one portrait into a{" "}
-          <span className="text-foreground font-medium">shareable animated photo</span>{" "}
-          — a short looping video you can send anywhere, in seconds.
+          Turn one portrait into{" "}
+          <span className="text-foreground font-medium">a GIF, a WebP and a video with music</span>{" "}
+          — short loops you can send anywhere, in seconds.
         </p>
       </div>
     </header>

@@ -11,6 +11,8 @@ interface StyleOption {
 
 interface StyleSelectorProps {
   label: string;
+  /** One short line under the label; screen readers hear it as the group's description. */
+  hint?: string;
   options: readonly StyleOption[];
   value: string;
   onChange: (value: string) => void;
@@ -33,6 +35,7 @@ interface StyleSelectorProps {
  */
 export function StyleSelector({
   label,
+  hint,
   options,
   value,
   onChange,
@@ -44,11 +47,19 @@ export function StyleSelector({
   const labelId = useId();
   return (
     <div className={compact ? "space-y-2" : "space-y-3"}>
-      <div id={labelId} className="text-sm font-medium text-foreground">
-        {label}
+      <div>
+        <div id={labelId} className="text-sm font-medium text-foreground">
+          {label}
+        </div>
+        {hint && (
+          <p id={`${labelId}-hint`} className="mt-0.5 text-xs text-muted-foreground">
+            {hint}
+          </p>
+        )}
       </div>
       <RadioGroupPrimitive.Root
         aria-labelledby={labelId}
+        aria-describedby={hint ? `${labelId}-hint` : undefined}
         value={value}
         onValueChange={onChange}
         className={cn(

@@ -42,14 +42,41 @@ test.describe("create flow", () => {
     expect(rec.uploads.some((u) => u.startsWith(`wishwave-uploads/${USER_ID}/`))).toBe(true);
     expect(rec.uploads).toContain(`wishwave-generated/${USER_ID}/${GEN_ID}.overlay.png`);
 
+    // The three files, named as promised on the create screen
+    await expect(page.getByRole("heading", { name: "Download your 3 files" })).toBeVisible();
+    for (const name of ["Video with music", "WebP", "GIF"]) {
+      await expect(page.getByRole("button", { name, exact: true })).toBeEnabled();
+    }
+
     // Download = the final MP4
     const [download] = await Promise.all([
       page.waitForEvent("download"),
-      page.getByRole("button", { name: "Download video with music" }).click(),
+      page.getByRole("button", { name: "Video with music" }).click(),
     ]);
     expect(download.suggestedFilename()).toBe("gifspark-happy-birthday-zoe.mp4");
     expect(fs.readFileSync((await download.path())!).equals(FINAL)).toBe(true);
     expect(rec.stripe).toEqual([]);
+  });
+
+  test("says what you get, and that music is for the video only", async ({ page }) => {
+    await mockEverything(page, { credits: 5 });
+    await page.goto("/");
+    await expect(
+      page.getByText("You'll get 3 files to download: an animated GIF, an animated WebP, and a video with music. Your message is on all three."),
+    ).toBeVisible();
+
+    // Chill is checked first; screen readers hear the hint as the group's description.
+    const music = page.getByRole("radiogroup", { name: "Music" });
+    await expect(music.getByRole("radio", { name: /Chill/ })).toBeChecked();
+    await expect(music).toHaveAccessibleDescription("Video only — GIF and WebP are silent");
+
+    // The hint stays on one line and nothing scrolls sideways, down to a 360 px phone.
+    const hint = page.getByText("Video only — GIF and WebP are silent");
+    for (const width of [page.viewportSize()!.width, 360]) {
+      await page.setViewportSize({ width, height: 844 });
+      expect((await hint.boundingBox())!.height).toBeLessThanOrEqual(20);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+    }
   });
 
   test("with 0 credits: Animate is blocked and the pricing dialog opens without contacting Stripe", async ({ page }) => {
