@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useSearchParams, useNavigate } from "react-router-dom";
 import { CheckCircle2, Loader2, Sparkles, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Seo } from "@/components/Seo";
 import { useCredits } from "@/hooks/useCredits";
 import { useAuth } from "@/hooks/useAuth";
+import { supabase } from "@/integrations/supabase/client";
 
 type Phase = "processing" | "ready" | "timeout";
 
@@ -15,41 +16,43 @@ export default function PaymentSuccess() {
   const { credits, refetch } = useCredits();
   const navigate = useNavigate();
   const [phase, setPhase] = useState<Phase>("processing");
-  const startCreditsRef = useRef<number | null>(null);
 
-  // Capture starting credit balance once on mount
-  useEffect(() => {
-    if (startCreditsRef.current === null) startCreditsRef.current = credits;
-  }, [credits]);
-
-  // Poll Supabase for the webhook to land
+  // Wait for the webhook to record this purchase. It adds the credits in the same
+  // transaction, so this is right whatever the balance was and whenever the webhook ran.
   useEffect(() => {
     if (!user) return;
     let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     let attempts = 0;
     const maxAttempts = 8; // ~16s total
 
+    const creditsAdded = async () => {
+      if (!sessionId) return false;
+      const { data: purchase } = await supabase
+        .from("purchases")
+        .select("id")
+        .eq("stripe_session_id", sessionId)
+        .maybeSingle();
+      if (!purchase) return false;
+      // Load the new balance before showing it.
+      return (await refetch()).isSuccess;
+    };
+
     const tick = async () => {
-      if (cancelled) return;
       attempts += 1;
-      const { data } = await refetch();
-      const start = startCreditsRef.current ?? 0;
-      if ((data?.credits ?? 0) > start) {
-        setPhase("ready");
-        return;
-      }
-      if (attempts >= maxAttempts) {
-        setPhase("timeout");
-        return;
-      }
-      setTimeout(tick, 2000);
+      const added = await creditsAdded();
+      if (cancelled) return;
+      if (added) setPhase("ready");
+      else if (attempts >= maxAttempts) setPhase("timeout");
+      else timer = setTimeout(tick, 2000);
     };
     tick();
 
     return () => {
       cancelled = true;
+      clearTimeout(timer);
     };
-  }, [user, refetch]);
+  }, [user, sessionId, refetch]);
 
   // Auto-return to home once credits are confirmed, with time to read the receipt line
   useEffect(() => {

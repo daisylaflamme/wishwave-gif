@@ -81,11 +81,19 @@ test.describe("accessibility (axe, WCAG 2.2 AA)", () => {
   }
 
   test("payment-success page", async ({ page }) => {
-    await mockEverything(page, { credits: 5 });
+    // The buyer already has credits and an older purchase: neither may count as this one.
+    const purchases: Record<string, unknown>[] = [{ id: "old", stripe_session_id: "cs_old" }];
+    await mockEverything(page, { credits: 5, purchases });
     await page.goto("/payment-success?session_id=cs_test_mock");
     await waitForApp(page);
     await expect(page.getByText("A receipt from Stripe is emailed to e2e@example.com.")).toBeVisible();
-    await expect(page.getByText(/You now have 5 credits|your credits are being added/)).toBeVisible();
+    await expect(page.getByText(/your credits are being added/)).toBeVisible();
+    await page.waitForTimeout(2500); // past the second check
+    await expect(page.getByRole("heading", { name: "Your credits are ready" })).toHaveCount(0);
+
+    purchases.push({ id: "new", stripe_session_id: "cs_test_mock" }); // the webhook lands
+    await expect(page.getByText(/You now have 5 credits/)).toBeVisible();
+    await expect(page.getByText("A receipt from Stripe is emailed to e2e@example.com.")).toBeVisible();
     await expectAccessible(page, "payment-success");
   });
 
