@@ -10,5 +10,6 @@ describe("production Cloud configuration", () => {
     expect(JSON.parse(config.define?.["import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY"] ?? "null")).toBe(publicCloudConfig.publishableKey);
     expect(publicCloudConfig.url).toMatch(/^https:\/\//);
     expect(publicCloudConfig.publishableKey.length).toBeGreaterThan(20);
-  });
+    // Resolving the full Vite config loads the MCP plugin, which takes several seconds.
+  }, 30_000);
 });

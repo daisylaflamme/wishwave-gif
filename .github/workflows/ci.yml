@@ -20,23 +20,28 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Node runs Vite, Vitest and Playwright; Bun installs from bun.lock, the lockfile
+      # Lovable keeps up to date (it doesn't update npm's package-lock.json).
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
 
-      - name: Install dependencies
-        run: npm ci
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+
+      - name: Install dependencies (bun.lock)
+        run: bun install --frozen-lockfile
 
       - name: Lint
-        run: npm run lint
+        run: bun run lint
 
       - name: Unit tests (Vitest)
-        run: npm test
+        run: bun run test
 
       - name: Build
         # Public browser settings come from public-cloud-config.json; no secrets needed.
-        run: npm run build
+        run: bun run build
 
       - name: Install Google Chrome for Playwright
         # Chrome (not bundled Chromium) is needed to play H.264/AAC MP4 in the tests.
@@ -44,7 +49,7 @@ jobs:
         run: node node_modules/@playwright/test/cli.js install --with-deps chrome
 
       - name: End-to-end tests (Playwright, all backends mocked)
-        run: npm run test:e2e
+        run: bun run test:e2e
 
       - name: Upload Playwright report
         if: failure()
