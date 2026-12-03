@@ -1,10 +1,12 @@
 import { Link } from "react-router-dom";
 import { XCircle, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Seo } from "@/components/Seo";
 
 export default function PaymentCancel() {
   return (
     <div className="min-h-screen flex items-center justify-center px-4 bg-gradient-soft">
+      <Seo page="paymentCancel" />
       <div className="max-w-md w-full bg-card rounded-2xl shadow-lg border p-8 text-center space-y-4">
         <XCircle className="h-12 w-12 mx-auto text-muted-foreground" />
         <h1 className="text-2xl font-bold">Payment canceled</h1>

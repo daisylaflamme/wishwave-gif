@@ -84,7 +84,7 @@ supabase/
   functions/       runway-generate, runway-poll, video-proxy, render-final, create-checkout, get-stripe-price, payments-webhook, support-chat
   migrations/      SQL migrations
 render-worker/     ffmpeg service for the final MP4 (Cloud Run): tracks.json, audio/, deploy notes in its README
-e2e/               Playwright tests (npm run test:e2e)
+e2e/               Playwright tests (bun run test:e2e)
 capacitor.config.ts  Native iOS / Android configuration
 ```
 
@@ -106,7 +106,17 @@ The e2e tests mock every backend (Supabase, Runway, the render worker, Stripe) a
 
 Accessibility (WCAG 2.2 AA): `e2e/a11y.spec.ts` runs axe (`@axe-core/playwright`) on every page and dialog and fails on any serious or critical violation. It also checks that each dialog can be opened from the keyboard, takes focus, closes with Escape and returns focus, and that touch targets are at least 24 px at a 390 px width. Full axe results are saved in `test-results/axe/`.
 
-CI (`.github/workflows/ci.yml`) runs `npm ci`, lint, unit tests, build and the e2e tests on every push and pull request. No secrets are needed.
+CI (`.github/workflows/ci.yml`) installs with `bun install --frozen-lockfile`, then runs lint, unit tests, build and the e2e tests on every push and pull request. No secrets are needed.
+
+`bun.lock` is the only lockfile (Lovable keeps it up to date). Install with `bun install`, not npm.
+
+## SEO
+
+- **Site address:** `site.config.json` (`siteUrl`, currently `https://gifspark.app`); `VITE_SITE_URL` overrides it. Used for canonical URLs, Open Graph, structured data, the sitemap and the native app's web links (`src/lib/site.ts`).
+- **Per-page titles and descriptions:** `src/lib/seo.ts` (`ROUTES`). Each page renders `<Seo page="…" />`. Home and Trust & Safety are indexable; sign-in, payment pages and 404 are `noindex`.
+- **Generated at build** by `vite-plugins/seo.ts` (part of `vite build`, so Lovable's publishing needs nothing extra): `sitemap.xml`, `robots.txt`, `llms.txt`, and static HTML for `/` and `/legal` with their own head and a readable summary inside `#root` (replaced when the app starts). `scripts/check-seo-build.mjs` validates `dist/` in CI.
+- **Share image:** `public/og-image.webp` (1200×630, ~65 KB), made by `node scripts/make-og-image.mjs` (needs Chrome and ffmpeg).
+- **Crawlers:** Lovable pre-renders published pages for verified search, AI and social-preview bots on request; the static pages cover everything else.
 
 ## Design System
 

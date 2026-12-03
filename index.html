@@ -8,33 +8,39 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="format-detection" content="telephone=no" />
-    <title>GifSpark — Animate your photos in seconds</title>
-    <meta name="description" content="Turn any portrait into a shareable animated photo. Download as MP4, animated WebP, or GIF. AI-powered, ready in seconds." />
+    <!-- Per-page values are filled in by vite-plugins/seo.ts from src/lib/seo.ts (static pages per route);
+         data-rh lets <Seo> (react-helmet-async) replace them in the browser instead of duplicating them. -->
+    <title>%SEO_TITLE%</title>
+    <meta name="description" content="%SEO_DESCRIPTION%" data-rh="true" />
+    <link rel="canonical" href="%SEO_URL%" data-rh="true" />
     <meta name="author" content="GifSpark" />
-    <meta name="keywords" content="animated photo, photo to video, photo animation, short video maker, AI photo animator, animated portrait, MP4 from photo, animated WebP, GIF maker" />
 
     <link rel="preconnect" href="https://gxmyiorrnvrcbyketjcp.supabase.co" crossorigin />
     <link rel="dns-prefetch" href="https://gxmyiorrnvrcbyketjcp.supabase.co" />
 
-    <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="GifSpark" />
-    <meta property="og:url" content="https://gifspark.app/" />
-    <meta property="og:title" content="GifSpark — Animate your photos in seconds" />
-    <meta property="og:description" content="Turn any portrait into a shareable animated photo. Download as MP4, animated WebP, or GIF." />
-    <meta property="og:image" content="https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/6c04af8a-24ec-414b-8df1-5bc613958990/id-preview-2c46a364--5f66f100-340b-4e24-8685-8eadea090d4c.lovable.app-1776460935705.png" />
-    <meta property="og:image:alt" content="GifSpark — turn a photo into an animated photo and short video" />
+    <meta property="og:type" content="website" data-rh="true" />
+    <meta property="og:site_name" content="GifSpark" data-rh="true" />
+    <meta property="og:url" content="%SEO_URL%" data-rh="true" />
+    <meta property="og:title" content="%SEO_TITLE%" data-rh="true" />
+    <meta property="og:description" content="%SEO_DESCRIPTION%" data-rh="true" />
+    <meta property="og:image" content="%SITE_URL%/og-image.webp" data-rh="true" />
+    <meta property="og:image:type" content="image/webp" data-rh="true" />
+    <meta property="og:image:width" content="1200" data-rh="true" />
+    <meta property="og:image:height" content="630" data-rh="true" />
+    <meta property="og:image:alt" content="GifSpark turns a portrait photo into a short animated greeting video" data-rh="true" />
 
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="GifSpark — Animate your photos in seconds" />
-    <meta name="twitter:description" content="Turn any portrait into a shareable animated photo. Download as MP4, animated WebP, or GIF." />
-    <meta name="twitter:image" content="https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/6c04af8a-24ec-414b-8df1-5bc613958990/id-preview-2c46a364--5f66f100-340b-4e24-8685-8eadea090d4c.lovable.app-1776460935705.png" />
+    <meta name="twitter:card" content="summary_large_image" data-rh="true" />
+    <meta name="twitter:title" content="%SEO_TITLE%" data-rh="true" />
+    <meta name="twitter:description" content="%SEO_DESCRIPTION%" data-rh="true" />
+    <meta name="twitter:image" content="%SITE_URL%/og-image.webp" data-rh="true" />
 
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
         "@type": "WebApplication",
         "name": "GifSpark",
-        "url": "https://gifspark.app/",
+        "url": "%SITE_URL%/",
+        "image": "%SITE_URL%/og-image.webp",
         "description": "GifSpark turns any portrait into a shareable animated photo — a short looping video. Download as MP4, animated WebP, or GIF. AI-powered, ready in seconds.",
         "applicationCategory": "MultimediaApplication",
         "operatingSystem": "Any (web)",
@@ -44,7 +50,8 @@
   </head>
 
   <body>
-    <div id="root"></div>
+    <!-- Static summary for crawlers and no-JS tools; React replaces it on start. -->
+    <div id="root"><!--seo-fallback--></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

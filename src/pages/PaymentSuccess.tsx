@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams, useNavigate } from "react-router-dom";
 import { CheckCircle2, Loader2, Sparkles, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Seo } from "@/components/Seo";
 import { useCredits } from "@/hooks/useCredits";
 import { useAuth } from "@/hooks/useAuth";
 
@@ -59,6 +60,7 @@ export default function PaymentSuccess() {
 
   return (
     <div className="min-h-screen flex items-center justify-center px-4 bg-gradient-soft">
+      <Seo page="paymentSuccess" />
       <div className="max-w-md w-full bg-card rounded-2xl shadow-lg border p-8 text-center space-y-4">
         {phase === "processing" && (
           <>

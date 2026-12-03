@@ -1,6 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
-import { Helmet } from "react-helmet-async";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { ImageUpload } from "@/components/ImageUpload";
@@ -34,7 +33,7 @@ import {
 } from "@/lib/music";
 import { useGeneration } from "@/hooks/useGeneration";
 import { useMusicPreview } from "@/hooks/useMusicPreview";
-import { SITE_URL, siteUrl } from "@/lib/site";
+import { SITE_URL } from "@/lib/site";
 import { creditsRemainingText, hasNoCredits, outOfCreditsAction, shouldAutoOpenPaywall } from "@/lib/creditGate";
 import { useAuth } from "@/hooks/useAuth";
 import { useCredits } from "@/hooks/useCredits";
@@ -42,6 +41,7 @@ import { uploadCache } from "@/lib/uploadCache";
 import type { CropTransform } from "@/lib/imageCrop";
 import { Wand2, ShoppingCart, ExternalLink, Play, Square } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { Seo } from "@/components/Seo";
 import { isNativeApp, openExternal } from "@/lib/platform";
 
 const WEB_APP_URL = SITE_URL;
@@ -282,14 +282,7 @@ const Index = () => {
 
   return (
     <div className="min-h-screen relative bg-gradient-soft">
-      <Helmet>
-        <title>GifSpark — Animate your photos in seconds</title>
-        <meta name="description" content="Turn any portrait into a shareable animated photo. Download as MP4, animated WebP, or GIF. AI-powered, ready in seconds." />
-        <link rel="canonical" href={siteUrl("/")} />
-        <meta property="og:title" content="GifSpark — Animate your photos in seconds" />
-        <meta property="og:description" content="Turn any portrait into a shareable animated photo. Download as MP4, animated WebP, or GIF." />
-        <meta property="og:url" content={siteUrl("/")} />
-      </Helmet>
+      <Seo page="home" />
       <ConfettiBackground />
       <div className="relative z-10">
         <Header

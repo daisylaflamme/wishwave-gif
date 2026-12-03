@@ -250,11 +250,16 @@ test.describe("music picker and credits", () => {
     await expect(group.getByRole("radio")).toHaveCount(3);
     const cheerful = group.getByRole("radio", { name: /Cheerful/ });
     await expect(cheerful).toBeChecked();
+    // Arrow keys move focus within the group; Space selects the focused option. (Radix also
+    // selects on arrow focus, but only while the key is held, which is timing-sensitive under load.)
     await cheerful.focus();
-    await page.keyboard.press("ArrowRight", { delay: 100 }); // held like a real key press (Radix selects on delayed focus)
-    await expect(group.getByRole("radio", { name: /Chill/ })).toBeChecked();
+    await page.keyboard.press("ArrowRight");
     await expect(group.getByRole("radio", { name: /Chill/ })).toBeFocused();
-    await page.keyboard.press("ArrowRight", { delay: 100 }); // held like a real key press (Radix selects on delayed focus)
+    await page.keyboard.press("Space");
+    await expect(group.getByRole("radio", { name: /Chill/ })).toBeChecked();
+    await page.keyboard.press("ArrowRight");
+    await expect(group.getByRole("radio", { name: /No music/ })).toBeFocused();
+    await page.keyboard.press("Space");
     await expect(group.getByRole("radio", { name: /No music/ })).toBeChecked();
 
     // Main's compact frame picker sits next to it and is an independent radio group.
@@ -262,7 +267,9 @@ test.describe("music picker and credits", () => {
     const firstFrame = frames.getByRole("radio").first();
     await expect(firstFrame).toBeChecked();
     await firstFrame.focus();
-    await page.keyboard.press("ArrowRight", { delay: 100 });
+    await page.keyboard.press("ArrowRight");
+    await expect(frames.getByRole("radio").nth(1)).toBeFocused();
+    await page.keyboard.press("Space");
     await expect(frames.getByRole("radio").nth(1)).toBeChecked();
     await expect(group.getByRole("radio", { name: /No music/ })).toBeChecked(); // music choice untouched
   });
