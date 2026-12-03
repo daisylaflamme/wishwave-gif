@@ -43,6 +43,9 @@ jobs:
         # Public browser settings come from public-cloud-config.json; no secrets needed.
         run: bun run build
 
+      - name: Check SEO files in dist/ (sitemap, robots, llms.txt, static pages, share image)
+        run: node scripts/check-seo-build.mjs
+
       - name: Install Google Chrome for Playwright
         # Chrome (not bundled Chromium) is needed to play H.264/AAC MP4 in the tests.
         # Use @playwright/test's own CLI (a dependency also ships a newer standalone playwright).
