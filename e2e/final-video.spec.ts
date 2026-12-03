@@ -166,7 +166,7 @@ test.describe("final MP4 with music and greeting", () => {
     // Download = the final MP4 bytes
     const [download] = await Promise.all([
       page.waitForEvent("download"),
-      page.getByRole("button", { name: "Download video with music" }).click(),
+      page.getByRole("button", { name: "Video with music" }).click(),
     ]);
     expect(download.suggestedFilename()).toBe("gifspark-happy-birthday-zoe.mp4");
     const saved = fs.readFileSync((await download.path())!);
@@ -180,7 +180,7 @@ test.describe("final MP4 with music and greeting", () => {
 
     const [webp] = await Promise.all([
       page.waitForEvent("download", { timeout: 60_000 }),
-      page.getByRole("button", { name: "Animated WebP" }).click(),
+      page.getByRole("button", { name: "WebP", exact: true }).click(),
     ]);
     const webpBytes = fs.readFileSync((await webp.path())!);
     expect(webp.suggestedFilename()).toBe("gifspark-happy-birthday-zoe.webp");
@@ -203,7 +203,7 @@ test.describe("final MP4 with music and greeting", () => {
     const alert = page.getByRole("alert").filter({ hasText: "couldn't add the music and greeting" });
     await expect(alert).toBeVisible();
     await expect(alert).toContainText("won't use a credit");
-    await expect(page.getByRole("button", { name: "Download video with music" })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Video with music" })).toBeDisabled();
     await expect(page.getByTestId("result-video")).toHaveAttribute("data-final", "false");
 
     const [download] = await Promise.all([
@@ -253,11 +253,11 @@ test.describe("music picker and credits", () => {
     // Arrow keys move focus within the group; Space selects the focused option. (Radix also
     // selects on arrow focus, but only while the key is held, which is timing-sensitive under load.)
     await chill.focus();
-    await page.keyboard.press("ArrowLeft");
+    await page.keyboard.press("ArrowRight");
     await expect(group.getByRole("radio", { name: /Cheerful/ })).toBeFocused();
     await page.keyboard.press("Space");
     await expect(group.getByRole("radio", { name: /Cheerful/ })).toBeChecked();
-    await page.keyboard.press("ArrowLeft"); // wraps around
+    await page.keyboard.press("ArrowRight");
     await expect(group.getByRole("radio", { name: /No music/ })).toBeFocused();
     await page.keyboard.press("Space");
     await expect(group.getByRole("radio", { name: /No music/ })).toBeChecked();

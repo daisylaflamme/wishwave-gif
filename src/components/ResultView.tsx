@@ -119,7 +119,7 @@ export function ResultView({ result, onCreateAnother }: ResultViewProps) {
   } = useResultExport({ videoUrl, finalUrl, message, fileLabel: fileLabelFor(recipientMessage) });
 
   const busy = !!exporting || rendering;
-  const videoLabel = hasMusic ? "Download video with music" : "Download video";
+  const videoLabel = hasMusic ? "Video with music" : "Video";
   const spinnerOr = (key: BlobKey) =>
     exporting === key ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />;
 
@@ -243,6 +243,7 @@ export function ResultView({ result, onCreateAnother }: ResultViewProps) {
 
       {/* Downloads */}
       <div className="space-y-2.5">
+        <h2 className="text-sm font-semibold text-foreground text-center">Download your 3 files</h2>
         <Button
           onClick={() => handleDownload("mp4")}
           disabled={busy || videoError || !finalReady}
@@ -257,7 +258,7 @@ export function ResultView({ result, onCreateAnother }: ResultViewProps) {
         <div className="grid grid-cols-2 gap-2">
           <Button variant="outline" onClick={() => handleDownload("webp")} disabled={busy || videoError} className="gap-2">
             {spinnerOr("webp")}
-            {exportLabel("webp", "Animated WebP")}
+            {exportLabel("webp", "WebP")}
           </Button>
           <Button variant="outline" onClick={() => handleDownload("gif")} disabled={busy || videoError} className="gap-2">
             {spinnerOr("gif")}
@@ -268,7 +269,8 @@ export function ResultView({ result, onCreateAnother }: ResultViewProps) {
         {errors.gif && <p className="text-[11px] text-destructive text-center">{errors.gif}</p>}
 
         <p className="text-[11px] text-muted-foreground text-center pt-1.5">
-          The video has {hasMusic ? "music and " : ""}your greeting. WebP and GIF loop silently (no sound) with the same greeting.
+          {hasMusic ? "Only the video has music" : "All three are silent"}
+          {hasMessage ? ". Your message is on all three." : "."}
         </p>
       </div>
 
