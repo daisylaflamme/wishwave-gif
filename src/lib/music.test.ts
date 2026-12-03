@@ -14,8 +14,8 @@ describe("app music credits", () => {
     expect(creditLines("static")).toBeNull();
   });
 
-  it("offers Cheerful, Chill and No music", () => {
-    expect(MUSIC_OPTIONS.map((o) => o.label)).toEqual(["Cheerful", "Chill", "No music"]);
+  it("offers Chill, Cheerful and No music", () => {
+    expect(MUSIC_OPTIONS.map((o) => o.label)).toEqual(["Chill", "Cheerful", "No music"]);
   });
 
   it("starts on Chill", () => {
