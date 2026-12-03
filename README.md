@@ -110,6 +110,14 @@ CI (`.github/workflows/ci.yml`) installs with `bun install --frozen-lockfile`, t
 
 `bun.lock` is the only lockfile (Lovable keeps it up to date). Install with `bun install`, not npm.
 
+## SEO
+
+- **Site address:** `site.config.json` (`siteUrl`, currently `https://gifspark.app`); `VITE_SITE_URL` overrides it. Used for canonical URLs, Open Graph, structured data, the sitemap and the native app's web links (`src/lib/site.ts`).
+- **Per-page titles and descriptions:** `src/lib/seo.ts` (`ROUTES`). Each page renders `<Seo page="…" />`. Home and Trust & Safety are indexable; sign-in, payment pages and 404 are `noindex`.
+- **Generated at build** by `vite-plugins/seo.ts` (part of `vite build`, so Lovable's publishing needs nothing extra): `sitemap.xml`, `robots.txt`, `llms.txt`, and static HTML for `/` and `/legal` with their own head and a readable summary inside `#root` (replaced when the app starts). `scripts/check-seo-build.mjs` validates `dist/` in CI.
+- **Share image:** `public/og-image.webp` (1200×630, ~65 KB), made by `node scripts/make-og-image.mjs` (needs Chrome and ffmpeg).
+- **Crawlers:** Lovable pre-renders published pages for verified search, AI and social-preview bots on request; the static pages cover everything else.
+
 ## Design System
 
 All colors are defined as HSL CSS variables in `src/index.css` and exposed through Tailwind in `tailwind.config.ts`. Components must use semantic tokens (e.g. `bg-primary`, `text-foreground`, `bg-gradient-soft`) instead of raw color classes.
