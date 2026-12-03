@@ -1,3 +1,5 @@
+import { CREDIT_MEANING, creditsText } from "./creditPacks";
+
 /**
  * Client-side credit rules for the create screen. The server is the source of
  * truth (runway-generate consumes the credit and refunds it if Runway rejects
@@ -29,6 +31,6 @@ export function shouldAutoOpenPaywall(opts: {
 
 /** Line under the Animate button for signed-in users. */
 export function creditsRemainingText(credits: number, noCredits: boolean): string {
-  if (noCredits) return "You're out of animation credits.";
-  return `${credits} ${credits === 1 ? "animation" : "animations"} remaining (1 credit per animated photo)`;
+  if (noCredits) return "0 credits left."; // the box below explains what a credit buys
+  return `${creditsText(credits)} left. ${CREDIT_MEANING}`;
 }

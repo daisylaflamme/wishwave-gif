@@ -10,7 +10,7 @@ test.describe("create flow", () => {
     test.setTimeout(120_000);
     const rec = await mockEverything(page, { credits: 5 });
     await page.goto("/");
-    await expect(page.getByText("5 animations remaining")).toBeVisible();
+    await expect(page.getByText("5 credits left. 1 credit = 1 photo animated (GIF, WebP and video).")).toBeVisible();
 
     // Upload + crop
     await page.locator('input[type="file"]').setInputFiles(PORTRAIT);
@@ -82,13 +82,27 @@ test.describe("create flow", () => {
   test("with 0 credits: Animate is blocked and the pricing dialog opens without contacting Stripe", async ({ page }) => {
     const rec = await mockEverything(page, { credits: 0 });
     await page.goto("/");
-    await expect(page.getByText("You're out of animation credits.")).toBeVisible();
+    await expect(page.getByText("0 credits left.")).toBeVisible();
     await expect(page.getByRole("button", { name: "Animate Photo" })).toBeDisabled();
 
     await page.getByRole("button", { name: "Buy credits" }).click();
     const dialog = page.getByRole("dialog", { name: "Buy Credits" });
     await expect(dialog).toBeVisible();
-    await expect(dialog.getByText("0 credits")).toBeVisible();
+    await expect(dialog.getByText("0 credits", { exact: true })).toBeVisible();
+    await expect(dialog.getByText("1 credit = 1 photo animated (GIF, WebP and video). Credits never expire.")).toBeVisible();
+    for (const name of [
+      "1 credit, 1 photo, $0.99, $0.99 per photo",
+      "3 credits, 3 photos, $2.59, $0.86 per photo, Save 13%",
+      "10 credits, 10 photos, $6.99, $0.70 per photo, Best value",
+    ]) {
+      await expect(dialog.getByRole("button", { name, exact: true })).toBeVisible();
+    }
+    // Still fits a 360 px phone without sideways scrolling.
+    await page.setViewportSize({ width: 360, height: 740 });
+    expect(await dialog.evaluate((d) => d.scrollWidth - d.clientWidth)).toBeLessThanOrEqual(0);
+    const box = (await dialog.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(360);
     await page.keyboard.press("Escape");
     await expect(dialog).toHaveCount(0);
 

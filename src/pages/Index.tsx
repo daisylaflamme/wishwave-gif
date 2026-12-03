@@ -35,6 +35,7 @@ import { useGeneration } from "@/hooks/useGeneration";
 import { useMusicPreview } from "@/hooks/useMusicPreview";
 import { SITE_URL } from "@/lib/site";
 import { creditsRemainingText, hasNoCredits, outOfCreditsAction, shouldAutoOpenPaywall } from "@/lib/creditGate";
+import { CREDIT_EXPLAINER } from "@/lib/creditPacks";
 import { useAuth } from "@/hooks/useAuth";
 import { useCredits } from "@/hooks/useCredits";
 import { uploadCache } from "@/lib/uploadCache";
@@ -532,7 +533,7 @@ const Index = () => {
                 ) : (
                   <>
                     <p className="text-muted-foreground text-xs">
-                      Buy more to keep creating animated photos and short videos.
+                      {CREDIT_EXPLAINER}
                     </p>
                     <Button
                       size="sm"
