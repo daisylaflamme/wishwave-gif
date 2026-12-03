@@ -8,8 +8,8 @@
 export const AUDIO_STYLES = Object.freeze(["cheerful", "chill", "none"]);
 
 /**
- * Map any stored value to a known style. Legacy rows use "static" and the DB
- * default is "cheerful"; anything unknown means no music.
+ * Map any stored value to a known style. Legacy rows use "static"; anything
+ * unknown means no music. (The default for new creations is chosen by the app.)
  * @param {unknown} value
  * @returns {AudioStyle}
  */

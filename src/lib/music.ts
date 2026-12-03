@@ -18,12 +18,12 @@ export const MUSIC_CREDITS_PATH = "/legal#music-credits";
 export const MUSIC_CREDIT_SHORT = "Music by Kevin MacLeod (CC BY 4.0)";
 
 export const MUSIC_OPTIONS: readonly { id: AudioStyle; label: string; icon: string; description: string }[] = [
-  { id: "cheerful", label: "Cheerful", icon: "🎉", description: `“${config.tracks.cheerful.title}”` },
   { id: "chill", label: "Chill", icon: "🌿", description: `“${config.tracks.chill.title}”` },
+  { id: "cheerful", label: "Cheerful", icon: "🎉", description: `“${config.tracks.cheerful.title}”` },
   { id: "none", label: "No music", icon: "🔇", description: "Silent video" },
 ];
 
-export const DEFAULT_AUDIO_STYLE: AudioStyle = "cheerful";
+export const DEFAULT_AUDIO_STYLE: AudioStyle = "chill";
 
 export type PreviewStyle = Exclude<AudioStyle, "none">;
 
@@ -41,7 +41,7 @@ export function creditLines(style: unknown): string[] | null {
   return creditLinesFor(MUSIC_CONFIG, style);
 }
 
-/** Credit blocks for every track, in picker order (for the Legal page). */
+/** Credit blocks for every track (for the Legal page). */
 export function allCredits(): { style: AudioStyle; lines: string[] }[] {
   return (["cheerful", "chill"] as const).map((style) => ({ style, lines: creditLines(style)! }));
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { allCredits, creditLines, MUSIC_OPTIONS } from "./music";
+import { allCredits, creditLines, DEFAULT_AUDIO_STYLE, MUSIC_OPTIONS } from "./music";
 
 describe("app music credits", () => {
   it("lists both tracks with the exact required text", () => {
@@ -14,7 +14,11 @@ describe("app music credits", () => {
     expect(creditLines("static")).toBeNull();
   });
 
-  it("offers Cheerful, Chill and No music", () => {
-    expect(MUSIC_OPTIONS.map((o) => o.label)).toEqual(["Cheerful", "Chill", "No music"]);
+  it("offers Chill, Cheerful and No music", () => {
+    expect(MUSIC_OPTIONS.map((o) => o.label)).toEqual(["Chill", "Cheerful", "No music"]);
+  });
+
+  it("starts on Chill", () => {
+    expect(DEFAULT_AUDIO_STYLE).toBe("chill");
   });
 });

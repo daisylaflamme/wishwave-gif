@@ -47,28 +47,31 @@ export const ROUTES = {
     path: "/",
     title: "GifSpark — Animate your photos in seconds",
     description:
-      "Turn one portrait into a shareable animated photo with a greeting and music. Download as MP4, animated WebP or GIF. AI-powered, ready in seconds.",
+      "Turn one portrait into 3 files: an animated GIF, an animated WebP and a video with music. Add a short message. AI-powered, ready in seconds.",
     indexable: true,
     fallback: {
       heading: "GifSpark",
-      intro: "Turn one portrait into a shareable animated photo — a short looping video you can send anywhere, in seconds.",
+      intro: "Turn one portrait into a GIF, a WebP and a video with music — short loops you can send anywhere, in seconds.",
       sections: [
         {
           heading: "Upload a Photo",
-          lines: ["One portrait → an animated photo (short looping video) in seconds. Best results: a clear, front-facing photo."],
+          lines: [
+            "One portrait → a short looping animation in seconds. Best results: a clear, front-facing photo.",
+            "You'll get 3 files to download: an animated GIF, an animated WebP, and a video with music. Your message is on all three.",
+          ],
         },
         {
           heading: "Customize",
           lines: [
             "Motion: wave, smile, dance, thumbs up, celebrate — or describe your own.",
             "Add a short message (up to 80 characters) and an optional frame.",
-            "Music: Cheerful (“Pinball Spring”), Chill (“Carefree”) or no music — listen before you choose.",
+            "Music: Chill (“Carefree”), Cheerful (“Pinball Spring”) or no music — listen before you choose.",
           ],
         },
         {
           heading: "Download and share",
           lines: [
-            "Get an MP4 with your greeting and music, or a silent animated WebP or GIF with the same greeting.",
+            "Every creation gives you all three: a video (MP4) with music, plus a silent animated WebP and GIF.",
             "Animations are AI-generated and clearly labelled. Sign in with Google; each animation uses one credit.",
           ],
         },

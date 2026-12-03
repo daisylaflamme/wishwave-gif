@@ -154,7 +154,7 @@ export function ImageUpload({ onImageSelect, selectedImage, onClear, onAdjust, o
               <span>Photo</span>
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               <Video className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>GIF animation</span>
+              <span>GIF, WebP + video</span>
             </p>
           </div>
         </div>

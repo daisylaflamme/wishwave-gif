@@ -78,21 +78,22 @@ export function GifInfo({ variant = "link" }: GifInfoProps) {
       </DialogTrigger>
       <DialogContent className="w-[calc(100vw-2rem)] max-w-2xl max-h-[90vh] overflow-y-auto p-4 sm:p-6">
         <DialogHeader className="text-left">
-          <DialogTitle className="text-base sm:text-lg">Photo → Animated Photo</DialogTitle>
+          <DialogTitle className="text-base sm:text-lg">One animated photo, 3 files</DialogTitle>
           <DialogDescription className="text-xs sm:text-sm">
-            A 5-second looping short video made from your photo — easy to share on
-            iMessage, WhatsApp, email, or social. Download as MP4, animated WebP, or GIF.
+            Your photo becomes a 5-second loop. You get it as an animated GIF, an animated
+            WebP, and a video (MP4) with music — easy to share on iMessage, WhatsApp, email, or
+            social.
           </DialogDescription>
         </DialogHeader>
         <ul className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs text-muted-foreground">
           <li className="rounded-md bg-muted/50 px-3 py-2">
-            <span className="font-medium text-foreground">5-sec loop</span> — short video that plays on repeat
+            <span className="font-medium text-foreground">GIF</span> — silent, works almost everywhere
           </li>
           <li className="rounded-md bg-muted/50 px-3 py-2">
-            <span className="font-medium text-foreground">Tiny file</span> — sends instantly
+            <span className="font-medium text-foreground">WebP</span> — silent, good for chats and web
           </li>
           <li className="rounded-md bg-muted/50 px-3 py-2">
-            <span className="font-medium text-foreground">Works everywhere</span> — MP4, WebP, or GIF
+            <span className="font-medium text-foreground">Video</span> — MP4 with the music you pick
           </li>
         </ul>
         {open && (
@@ -104,7 +105,7 @@ export function GifInfo({ variant = "link" }: GifInfoProps) {
             />
             <PreviewImage
               src={exampleAfter}
-              alt="Animated photo result — short looping video"
+              alt="Animated photo result — short loop"
               caption="After — animated photo"
             />
           </div>
