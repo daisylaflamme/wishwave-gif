@@ -21,7 +21,10 @@ test.describe("create flow", () => {
     // Customize
     await page.getByPlaceholder(/Add a message/).fill(MESSAGE);
     await page.getByRole("radiogroup", { name: "Motion Style" }).getByRole("radio", { name: /Thumbs Up/ }).click();
-    await page.getByRole("radiogroup", { name: "Music" }).getByRole("radio", { name: /Chill/ }).click();
+    // Chill is the default, so pick another track to prove the choice is sent.
+    const music = page.getByRole("radiogroup", { name: "Music" });
+    await expect(music.getByRole("radio", { name: /Chill/ })).toBeChecked();
+    await music.getByRole("radio", { name: /Cheerful/ }).click();
     await page.getByRole("checkbox", { name: /I confirm I have permission/ }).click();
 
     // Generate (the first poll waits 5 s, as in production)
@@ -32,7 +35,7 @@ test.describe("create flow", () => {
     await expect(video).toHaveAttribute("data-final", "true", { timeout: 20_000 });
 
     // What was sent to the backend
-    expect(rec.inserts[0]).toMatchObject({ user_id: USER_ID, motion_style: "thumbs_up", audio_style: "chill", recipient_name: MESSAGE, status: "generating_video" });
+    expect(rec.inserts[0]).toMatchObject({ user_id: USER_ID, motion_style: "thumbs_up", audio_style: "cheerful", recipient_name: MESSAGE, status: "generating_video" });
     expect(rec.functions.map((f) => f.name)).toEqual(["runway-generate", "runway-poll", "render-final"]);
     expect(rec.functions[0].body).toMatchObject({ motionStyle: "thumbs_up", frameStyle: "none", generationId: GEN_ID });
     expect(rec.functions[2].body).toEqual({ generationId: GEN_ID });

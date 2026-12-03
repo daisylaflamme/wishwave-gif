@@ -10,7 +10,7 @@ const { values } = parseArgs({
     input: { type: "string" },
     output: { type: "string" },
     overlay: { type: "string" },
-    style: { type: "string", default: "cheerful" },
+    style: { type: "string", default: "chill" },
   },
 });
 

@@ -23,7 +23,7 @@ export const MUSIC_OPTIONS: readonly { id: AudioStyle; label: string; icon: stri
   { id: "none", label: "No music", icon: "🔇", description: "Silent video" },
 ];
 
-export const DEFAULT_AUDIO_STYLE: AudioStyle = "cheerful";
+export const DEFAULT_AUDIO_STYLE: AudioStyle = "chill";
 
 export type PreviewStyle = Exclude<AudioStyle, "none">;
 

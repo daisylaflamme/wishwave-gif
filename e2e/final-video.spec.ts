@@ -248,16 +248,16 @@ test.describe("music picker and credits", () => {
     await page.goto("/");
     const group = page.getByRole("radiogroup", { name: "Music" });
     await expect(group.getByRole("radio")).toHaveCount(3);
-    const cheerful = group.getByRole("radio", { name: /Cheerful/ });
-    await expect(cheerful).toBeChecked();
+    const chill = group.getByRole("radio", { name: /Chill/ });
+    await expect(chill).toBeChecked(); // the default
     // Arrow keys move focus within the group; Space selects the focused option. (Radix also
     // selects on arrow focus, but only while the key is held, which is timing-sensitive under load.)
-    await cheerful.focus();
-    await page.keyboard.press("ArrowRight");
-    await expect(group.getByRole("radio", { name: /Chill/ })).toBeFocused();
+    await chill.focus();
+    await page.keyboard.press("ArrowLeft");
+    await expect(group.getByRole("radio", { name: /Cheerful/ })).toBeFocused();
     await page.keyboard.press("Space");
-    await expect(group.getByRole("radio", { name: /Chill/ })).toBeChecked();
-    await page.keyboard.press("ArrowRight");
+    await expect(group.getByRole("radio", { name: /Cheerful/ })).toBeChecked();
+    await page.keyboard.press("ArrowLeft"); // wraps around
     await expect(group.getByRole("radio", { name: /No music/ })).toBeFocused();
     await page.keyboard.press("Space");
     await expect(group.getByRole("radio", { name: /No music/ })).toBeChecked();
@@ -280,7 +280,7 @@ test.describe("music picker and credits", () => {
     const group = page.getByRole("radiogroup", { name: "Music" });
     const audio = page.getByTestId("music-preview-audio");
     const isPlaying = () => audio.evaluate((a: HTMLAudioElement) => !a.paused && a.currentTime > 0);
-    await expect(group.getByRole("radio", { name: /Cheerful/ })).toBeChecked();
+    await expect(group.getByRole("radio", { name: /Chill/ })).toBeChecked();
     await expect(page.getByRole("button", { name: /No music/ })).toHaveCount(0);
 
     await page.getByRole("button", { name: "Listen to Cheerful" }).click();
@@ -294,7 +294,7 @@ test.describe("music picker and credits", () => {
     await expect.poll(() => audio.evaluate((a: HTMLAudioElement) => a.src)).toMatch(/preview-chill\.mp3$/);
     await expect.poll(isPlaying).toBe(true);
     await expect(page.getByRole("button", { name: "Listen to Cheerful" })).toHaveAttribute("data-playing", "false");
-    await expect(group.getByRole("radio", { name: /Cheerful/ })).toBeChecked();
+    await expect(group.getByRole("radio", { name: /Chill/ })).toBeChecked();
 
     // Stop
     await page.getByRole("button", { name: "Stop Chill" }).click();
