@@ -2,6 +2,7 @@
  * Pure renderers for the build-time SEO files. Used by vite-plugins/seo.ts and
  * tested in seoRender.test.ts. No browser APIs (runs in Node during the build).
  */
+import { CREDIT_EXPLAINER } from "./creditPacks";
 import { INDEXABLE_ROUTES, OG_IMAGE, ROUTES, type FallbackContent, type SeoRoute } from "./seo";
 import { siteUrl } from "./site";
 
@@ -68,7 +69,7 @@ GifSpark is a web app (with iOS/Android apps on the way) that animates a single 
 - Optional greeting text (up to 80 characters) drawn into all three files, and optional decorative frames.
 - Optional background music (video only): Chill ("Carefree", the default) or Cheerful ("Pinball Spring") by Kevin MacLeod (CC BY 4.0), previewable before choosing.
 - Every creation gives 3 downloads: a video (MP4) with the greeting and music, and a silent animated WebP and GIF with the same greeting.
-- Sign in with Google. Each animation uses one credit; credits are bought on the website. Failed generations are refunded automatically.
+- Sign in with Google. ${CREDIT_EXPLAINER} Credits are bought on the website, and a receipt from Stripe is emailed to the account email. Failed generations are refunded automatically.
 - Every animation is labelled as AI-generated. Uploaded photos are deleted right after processing and are not used to train AI models.
 
 ## Pages
