@@ -61,13 +61,13 @@ export function renderLlms(base: string): string {
   const u = (p: string) => siteUrl(p, base);
   return `# GifSpark
 
-> GifSpark turns one portrait into a shareable animated photo — a short looping video with an optional greeting and music. AI-powered, ready in seconds.
+> GifSpark turns one portrait into a short looping animation, delivered as 3 files: an animated GIF, an animated WebP and a video with optional music. AI-powered, ready in seconds.
 
 GifSpark is a web app (with iOS/Android apps on the way) that animates a single portrait photo with a motion style: wave, smile, dance, thumbs up, celebrate, or a short custom description. The person stays recognisable; the camera and background stay fixed.
 
-- Optional greeting text (up to 80 characters) drawn into the video, and optional decorative frames.
-- Optional background music: Cheerful ("Pinball Spring") or Chill ("Carefree") by Kevin MacLeod (CC BY 4.0), previewable before choosing.
-- Downloads: MP4 with greeting and music, or a silent animated WebP or GIF with the same greeting.
+- Optional greeting text (up to 80 characters) drawn into all three files, and optional decorative frames.
+- Optional background music (video only): Chill ("Carefree", the default) or Cheerful ("Pinball Spring") by Kevin MacLeod (CC BY 4.0), previewable before choosing.
+- Every creation gives 3 downloads: a video (MP4) with the greeting and music, and a silent animated WebP and GIF with the same greeting.
 - Sign in with Google. Each animation uses one credit; credits are bought on the website. Failed generations are refunded automatically.
 - Every animation is labelled as AI-generated. Uploaded photos are deleted right after processing and are not used to train AI models.
 
