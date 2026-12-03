@@ -50,7 +50,7 @@ test.describe("accessibility (axe, WCAG 2.2 AA)", () => {
   test("home, signed in", async ({ page }) => {
     await mockEverything(page, { credits: 5, history: true });
     await page.goto("/");
-    await expect(page.getByText("5 credits left")).toBeVisible();
+    await expect(page.getByText("5 credits left", { exact: true })).toBeVisible();
     await expect(page.getByText("Recent Greetings")).toBeVisible();
     await expectAccessible(page, "home-signed-in");
   });
@@ -81,9 +81,19 @@ test.describe("accessibility (axe, WCAG 2.2 AA)", () => {
   }
 
   test("payment-success page", async ({ page }) => {
-    await mockEverything(page, { credits: 5 });
+    // The buyer already has credits and an older purchase: neither may count as this one.
+    const purchases: Record<string, unknown>[] = [{ id: "old", stripe_session_id: "cs_old" }];
+    await mockEverything(page, { credits: 5, purchases });
     await page.goto("/payment-success?session_id=cs_test_mock");
     await waitForApp(page);
+    await expect(page.getByText("A receipt from Stripe is emailed to e2e@example.com.")).toBeVisible();
+    await expect(page.getByText(/your credits are being added/)).toBeVisible();
+    await page.waitForTimeout(2500); // past the second check
+    await expect(page.getByRole("heading", { name: "Your credits are ready" })).toHaveCount(0);
+
+    purchases.push({ id: "new", stripe_session_id: "cs_test_mock" }); // the webhook lands
+    await expect(page.getByText(/You now have 5 credits/)).toBeVisible();
+    await expect(page.getByText("A receipt from Stripe is emailed to e2e@example.com.")).toBeVisible();
     await expectAccessible(page, "payment-success");
   });
 
@@ -156,7 +166,7 @@ test.describe("dialogs: keyboard, focus and axe", () => {
   test("native app: credits badge and 'Manage your account'", async ({ page }) => {
     await mockEverything(page, { credits: 5, native: true });
     await page.goto("/");
-    await expect(page.getByText("5 credits left")).toBeVisible();
+    await expect(page.getByText("5 credits left", { exact: true })).toBeVisible();
     // No purchases or promo codes inside the app (App Store guideline 3.1.1).
     await expect(page.getByRole("button", { name: "Buy more" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Redeem promo code" })).toHaveCount(0);
@@ -166,7 +176,7 @@ test.describe("dialogs: keyboard, focus and axe", () => {
   test("web: credits badge offers Buy more and promo codes", async ({ page }) => {
     await mockEverything(page, { credits: 5 });
     await page.goto("/");
-    await expect(page.getByText("5 credits left")).toBeVisible();
+    await expect(page.getByText("5 credits left", { exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Buy more" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Redeem promo code" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Manage" })).toHaveCount(0);

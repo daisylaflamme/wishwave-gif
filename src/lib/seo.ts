@@ -5,6 +5,7 @@
  *    robots.txt and llms.txt
  * Keep this file free of browser APIs: vite.config.ts imports it in Node.
  */
+import { CREDIT_EXPLAINER } from "./creditPacks";
 import musicConfig from "../../render-worker/tracks.json" with { type: "json" };
 import { creditLines } from "../../render-worker/lib/music.mjs";
 
@@ -72,7 +73,8 @@ export const ROUTES = {
           heading: "Download and share",
           lines: [
             "Every creation gives you all three: a video (MP4) with music, plus a silent animated WebP and GIF.",
-            "Animations are AI-generated and clearly labelled. Sign in with Google; each animation uses one credit.",
+            "Animations are AI-generated and clearly labelled. Sign in with Google.",
+            CREDIT_EXPLAINER,
           ],
         },
       ],
@@ -97,6 +99,7 @@ export const ROUTES = {
         { id: "overview", heading: "The basics", lines: ["Five things that are always true at GifSpark."] },
         { id: "consent", heading: "Consent & ownership", lines: ["Your responsibility before you upload."] },
         { id: "privacy", heading: "Privacy & data handling", lines: ["Plain English. No hidden tricks."] },
+        { id: "payments", heading: "Payments & receipts", lines: [CREDIT_EXPLAINER, "A receipt from Stripe is emailed to your account email."] },
         { id: "ai", heading: "AI-generated content", lines: ["What AI can — and can't — do here."] },
         { id: "safety", heading: "Safety & misuse policy", lines: ["A short list. We take it seriously."] },
         { id: "report", heading: "Report abuse", lines: ["See something off? Let us know."] },

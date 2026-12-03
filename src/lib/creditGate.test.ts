@@ -35,8 +35,8 @@ describe("out of credits", () => {
 
 describe("creditsRemainingText", () => {
   it("pluralizes and explains the cost", () => {
-    expect(creditsRemainingText(1, false)).toBe("1 animation remaining (1 credit per animated photo)");
-    expect(creditsRemainingText(5, false)).toBe("5 animations remaining (1 credit per animated photo)");
-    expect(creditsRemainingText(0, true)).toBe("You're out of animation credits.");
+    expect(creditsRemainingText(1, false)).toBe("1 credit left. 1 credit = 1 photo animated (GIF, WebP and video).");
+    expect(creditsRemainingText(5, false)).toBe("5 credits left. 1 credit = 1 photo animated (GIF, WebP and video).");
+    expect(creditsRemainingText(0, true)).toBe("0 credits left.");
   });
 });

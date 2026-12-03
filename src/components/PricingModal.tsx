@@ -8,33 +8,12 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useCredits } from "@/hooks/useCredits";
 import { cn } from "@/lib/utils";
+import { CREDIT_EXPLAINER, CREDIT_PACKS, creditsText, packLabel, photosText } from "@/lib/creditPacks";
 
 interface PricingModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
-
-interface Pack {
-  priceId: string;
-  credits: number;
-  price: string;
-  perGif: string;
-  badge?: string;
-  highlight?: boolean;
-}
-
-const PACKS: Pack[] = [
-  { priceId: "credits_1_onetime", credits: 1, price: "$0.99", perGif: "$0.99 each" },
-  { priceId: "credits_3_onetime", credits: 3, price: "$2.59", perGif: "$0.86 each", badge: "Save 13%" },
-  {
-    priceId: "credits_10_onetime",
-    credits: 10,
-    price: "$6.99",
-    perGif: "$0.70 each",
-    badge: "Best value",
-    highlight: true,
-  },
-];
 
 export function PricingModal({ open, onOpenChange }: PricingModalProps) {
   const { user } = useAuth();
@@ -90,7 +69,7 @@ export function PricingModal({ open, onOpenChange }: PricingModalProps) {
             Buy Credits
           </DialogTitle>
           <DialogDescription>
-            Pick a credit pack to keep creating animated photos. Credits never expire.
+            {CREDIT_EXPLAINER}
           </DialogDescription>
         </DialogHeader>
 
@@ -101,7 +80,7 @@ export function PricingModal({ open, onOpenChange }: PricingModalProps) {
             <span className="text-muted-foreground">Current balance</span>
           </div>
           <span className="font-semibold">
-            {creditsLoading ? "…" : `${credits} ${credits === 1 ? "credit" : "credits"}`}
+            {creditsLoading ? "…" : creditsText(credits)}
           </span>
         </div>
 
@@ -126,7 +105,7 @@ export function PricingModal({ open, onOpenChange }: PricingModalProps) {
         ) : (
           <>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
-              {PACKS.map((pack) => {
+              {CREDIT_PACKS.map((pack) => {
                 const selected = stagedPriceId === pack.priceId;
                 return (
                   <button
@@ -134,6 +113,7 @@ export function PricingModal({ open, onOpenChange }: PricingModalProps) {
                     type="button"
                     onClick={() => setStagedPriceId(pack.priceId)}
                     aria-pressed={selected}
+                    aria-label={packLabel(pack)}
                     className={cn(
                       "relative rounded-xl border p-4 flex flex-col text-left transition-all",
                       "focus:outline-none focus-visible:ring-2 focus-visible:ring-primary",
@@ -144,6 +124,21 @@ export function PricingModal({ open, onOpenChange }: PricingModalProps) {
                           : "border-border hover:border-primary/40",
                     )}
                   >
+                    <div className="text-center space-y-1 mb-3">
+                      <div className="text-3xl font-bold">{pack.credits}</div>{" "}
+                      <div className="text-xs text-muted-foreground">
+                        {pack.credits === 1 ? "credit" : "credits"}
+                      </div>{" "}
+                      <div className="text-sm font-medium">{photosText(pack.credits)}</div>
+                    </div>{" "}
+                    <div className="text-center">
+                      <div className="text-2xl font-bold">{pack.price}</div>{" "}
+                      <div className="text-xs text-muted-foreground">{pack.perPhoto}</div>
+                    </div>{" "}
+                    {selected && (
+                      <Check className="absolute right-3 top-3 h-5 w-5 rounded-full bg-primary p-1 text-primary-foreground" aria-hidden />
+                    )}
+                    {/* Badge last, and {" "} between the parts, so the visible text matches the label (WCAG 2.5.3). */}
                     {pack.badge && (
                       <span
                         className={cn(
@@ -156,33 +151,14 @@ export function PricingModal({ open, onOpenChange }: PricingModalProps) {
                         {pack.badge}
                       </span>
                     )}
-                    <div className="text-center space-y-1 mb-3">
-                      <div className="text-3xl font-bold">{pack.credits}</div>
-                      <div className="text-xs text-muted-foreground">
-                        {pack.credits === 1 ? "Credit" : "Credits"}
-                      </div>
-                    </div>
-                    <div className="text-center mb-3">
-                      <div className="text-2xl font-bold">{pack.price}</div>
-                      <div className="text-xs text-muted-foreground">{pack.perGif}</div>
-                    </div>
-                    <ul className="text-xs text-muted-foreground space-y-1 flex-1">
-                      <li className="flex items-center gap-1.5">
-                        <Check className="h-3 w-3 text-primary" /> Credits never expire
-                      </li>
-                      <li className="flex items-center gap-1.5">
-                        <Check className="h-3 w-3 text-primary" /> Instant delivery
-                      </li>
-                    </ul>
-                    {selected && (
-                      <div className="mt-3 text-center text-xs font-medium text-primary">
-                        Selected
-                      </div>
-                    )}
                   </button>
                 );
               })}
             </div>
+
+            <p className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
+              <Check className="h-3 w-3 text-primary" aria-hidden /> Instant delivery
+            </p>
 
             {startError && (
               <div className="rounded-lg bg-destructive/10 border border-destructive/20 p-3 text-sm text-destructive">

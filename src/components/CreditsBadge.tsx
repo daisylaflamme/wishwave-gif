@@ -14,6 +14,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { isNativeApp, openExternal } from "@/lib/platform";
 import { PromoCodeModal } from "@/components/PromoCodeModal";
 import { SITE_URL } from "@/lib/site";
+import { CREDIT_MEANING, creditsText } from "@/lib/creditPacks";
 
 interface CreditsBadgeProps {
   /** Web only: opens the pricing dialog. The native app shows "Manage" instead. */
@@ -29,7 +30,7 @@ export function CreditsBadge({ onBuyClick }: CreditsBadgeProps) {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [promoOpen, setPromoOpen] = useState(false);
 
-  const label = loading ? "…" : `${credits} ${credits === 1 ? "credit" : "credits"} left`;
+  const label = loading ? "…" : `${creditsText(credits)} left`;
 
   const handleNativeManage = () => setConfirmOpen(true);
 
@@ -43,7 +44,10 @@ export function CreditsBadge({ onBuyClick }: CreditsBadgeProps) {
   return (
     <>
       <div className="flex items-center gap-2">
-        <div className="flex items-center gap-1.5 rounded-full bg-primary/10 border border-primary/20 px-3 py-1 text-sm font-medium text-foreground">
+        <div
+          title={CREDIT_MEANING}
+          className="flex items-center gap-1.5 rounded-full bg-primary/10 border border-primary/20 px-3 py-1 text-sm font-medium text-foreground"
+        >
           <Zap className="h-3.5 w-3.5 text-primary" />
           {label}
         </div>
@@ -91,7 +95,7 @@ export function CreditsBadge({ onBuyClick }: CreditsBadgeProps) {
           <DialogHeader>
             <DialogTitle>Manage your account</DialogTitle>
             <DialogDescription>
-              You'll be taken to gifspark.com in your browser to manage your account.
+              You'll be taken to gifspark.app in your browser to manage your account.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="flex-col-reverse gap-2 sm:flex-row sm:justify-end">

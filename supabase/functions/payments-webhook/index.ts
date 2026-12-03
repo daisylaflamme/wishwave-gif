@@ -9,9 +9,9 @@ const supabase = createClient(
 
 // Map price IDs -> credits + display name
 const CREDIT_PACKAGES: Record<string, { credits: number; name: string }> = {
-  credits_1_onetime: { credits: 1, name: "1 GIF Credit" },
-  credits_3_onetime: { credits: 3, name: "3 GIF Credits" },
-  credits_10_onetime: { credits: 10, name: "10 GIF Credits" },
+  credits_1_onetime: { credits: 1, name: "1 credit" },
+  credits_3_onetime: { credits: 3, name: "3 credits" },
+  credits_10_onetime: { credits: 10, name: "10 credits" },
 };
 
 serve(async (req) => {

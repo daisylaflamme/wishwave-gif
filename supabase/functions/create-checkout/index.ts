@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { createStripeClient, type StripeEnv } from "../_shared/stripe.ts";
+import { checkoutSessionParams } from "./session.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -33,8 +34,7 @@ serve(async (req) => {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
-    const userId = userData.user.id;
-    const userEmail = userData.user.email;
+    const { id, email } = userData.user;
 
     const { priceId, returnUrl } = await req.json();
     if (!priceId || typeof priceId !== "string" || !/^[a-zA-Z0-9_-]+$/.test(priceId)) {
@@ -86,15 +86,9 @@ serve(async (req) => {
     }
     const stripePrice = prices.data[0];
 
-    const session = await stripe.checkout.sessions.create({
-      line_items: [{ price: stripePrice.id, quantity: 1 }],
-      mode: "payment",
-      ui_mode: "embedded",
-      return_url: safeReturnUrl,
-      ...(userEmail && { customer_email: userEmail }),
-      metadata: { userId, priceId },
-      payment_intent_data: { metadata: { userId, priceId } },
-    });
+    const session = await stripe.checkout.sessions.create(
+      checkoutSessionParams({ id, email }, { priceId, stripePriceId: stripePrice.id, returnUrl: safeReturnUrl }),
+    );
 
     return new Response(JSON.stringify({ clientSecret: session.client_secret }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },

@@ -11,10 +11,12 @@ import {
   Trash2,
   Mail,
   Music,
+  Receipt,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { allCredits } from "@/lib/music";
 import { Seo } from "@/components/Seo";
+import { CREDIT_EXPLAINER } from "@/lib/creditPacks";
 import { isNativeApp, openExternal } from "@/lib/platform";
 
 const SUPPORT_EMAIL = "administrator@daisylaflamme.com";
@@ -65,6 +67,8 @@ const Legal = () => {
             ["#overview", "Overview"],
             ["#consent", "Consent"],
             ["#privacy", "Privacy"],
+            // Web only: the native app has no purchases or purchase information (App Store rules).
+            ...(isNativeApp() ? [] : [["#payments", "Payments"]]),
             ["#ai", "AI Disclosure"],
             ["#safety", "Safety"],
             ["#report", "Report"],
@@ -179,6 +183,22 @@ const Legal = () => {
             and we'll wipe your account.
           </p>
         </Section>
+
+        {/* Payments (web only) */}
+        {!isNativeApp() && (
+          <Section
+            id="payments"
+            icon={<Receipt className="h-5 w-5" />}
+            title="Payments & receipts"
+            subtitle="Simple and safe."
+          >
+            <ul className="list-disc pl-5 space-y-2 text-foreground/90">
+              <li>{CREDIT_EXPLAINER}</li>
+              <li>Payments are handled by Stripe.</li>
+              <li>A receipt from Stripe is emailed to your account email.</li>
+            </ul>
+          </Section>
+        )}
 
         {/* 4. AI Disclosure */}
         <Section

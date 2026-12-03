@@ -107,7 +107,10 @@ export async function mockEverything(
       }
       return json(route, history ? [HISTORY_ROW] : []);
     }
-    if (p.startsWith("/rest/v1/purchases")) return json(route, purchases);
+    if (p.startsWith("/rest/v1/purchases")) {
+      const wanted = new URL(req.url()).searchParams.get("stripe_session_id"); // "eq.<id>"
+      return json(route, wanted ? purchases.filter((x) => `eq.${x.stripe_session_id}` === wanted) : purchases);
+    }
     if (p.startsWith("/rest/v1/")) return json(route, []);
 
     // Storage: sign (POST → JSON), read signed object (GET → bytes), upload (POST/PUT)
