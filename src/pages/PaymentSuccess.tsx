@@ -51,10 +51,10 @@ export default function PaymentSuccess() {
     };
   }, [user, refetch]);
 
-  // Auto-return to home shortly after credits are confirmed
+  // Auto-return to home once credits are confirmed, with time to read the receipt line
   useEffect(() => {
     if (phase !== "ready") return;
-    const t = setTimeout(() => navigate("/", { replace: true }), 2500);
+    const t = setTimeout(() => navigate("/", { replace: true }), 6000);
     return () => clearTimeout(t);
   }, [phase, navigate]);
 
@@ -112,6 +112,13 @@ export default function PaymentSuccess() {
               </Button>
             </div>
           </>
+        )}
+
+        {sessionId && user?.email && (
+          <p className="text-sm text-muted-foreground break-words">
+            A receipt from Stripe is emailed to{" "}
+            <span className="font-medium text-foreground">{user.email}</span>.
+          </p>
         )}
 
         {sessionId && (

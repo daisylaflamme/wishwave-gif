@@ -84,6 +84,8 @@ test.describe("accessibility (axe, WCAG 2.2 AA)", () => {
     await mockEverything(page, { credits: 5 });
     await page.goto("/payment-success?session_id=cs_test_mock");
     await waitForApp(page);
+    await expect(page.getByText("A receipt from Stripe is emailed to e2e@example.com.")).toBeVisible();
+    await expect(page.getByText(/You now have 5 credits|your credits are being added/)).toBeVisible();
     await expectAccessible(page, "payment-success");
   });
 
