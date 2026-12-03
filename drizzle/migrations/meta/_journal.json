@@ -1,0 +1,13 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1796268648270,
+      "tag": "0000_default_audio_style_chill",
+      "breakpoints": true
+    }
+  ]
+}
