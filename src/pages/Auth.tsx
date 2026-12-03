@@ -1,7 +1,6 @@
 import { useEffect } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { siteUrl } from "@/lib/site";
-import { Helmet } from "react-helmet-async";
 import { Button } from "@/components/ui/button";
 import { Sparkles, Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -9,6 +8,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { isNativeApp } from "@/lib/platform";
 import { signInWithManagedGoogle } from "@/lib/managedGoogleAuth";
+import { Seo } from "@/components/Seo";
 import { oauthReturnPath } from "@/lib/oauth-return-path";
 
 const NATIVE_CALLBACK_SCHEME = "gifspark://auth/callback";
@@ -21,10 +21,6 @@ export default function Auth() {
   const isNativeBridge = searchParams.get("native") === "1";
   // Where to go after sign-in (e.g. back to an app-connection approval page).
   const next = oauthReturnPath(searchParams.get("next"));
-
-  useEffect(() => {
-    document.title = "Sign in — GifSpark";
-  }, []);
 
   // When loaded as the "native bridge" page in the in-app browser, after the
   // user signs in we forward the tokens back into the native app via a
@@ -75,15 +71,7 @@ export default function Auth() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-soft px-4">
-      <Helmet>
-        <title>Sign in to GifSpark</title>
-        <meta name="description" content="Sign in to GifSpark to turn your portraits into animated photos and short videos." />
-        <link rel="canonical" href={siteUrl("/auth")} />
-        <meta name="robots" content="noindex" />
-        <meta property="og:title" content="Sign in to GifSpark" />
-        <meta property="og:description" content="Sign in to GifSpark to turn your portraits into animated photos." />
-        <meta property="og:url" content={siteUrl("/auth")} />
-      </Helmet>
+      <Seo page="auth" />
       <div className="w-full max-w-md bg-card rounded-2xl shadow-lg border p-8 text-center space-y-6">
         <h1>
           <Link

@@ -1,0 +1,140 @@
+/**
+ * Per-page SEO metadata — one table used by:
+ *  - <Seo> (Helmet) on each page, at runtime
+ *  - the build plugin (vite-plugins/seo.ts): static per-page HTML, sitemap.xml,
+ *    robots.txt and llms.txt
+ * Keep this file free of browser APIs: vite.config.ts imports it in Node.
+ */
+import musicConfig from "../../render-worker/tracks.json" with { type: "json" };
+import { creditLines } from "../../render-worker/lib/music.mjs";
+
+export interface FallbackSection {
+  id?: string;
+  heading: string;
+  lines: string[];
+}
+
+/** Readable HTML served inside #root before the app starts (replaced on mount). */
+export interface FallbackContent {
+  heading: string;
+  intro: string;
+  sections: FallbackSection[];
+  links: { href: string; label: string }[];
+}
+
+export interface SeoRoute {
+  /** Canonical path; null for pages without a fixed URL (Not Found). */
+  path: string | null;
+  title: string;
+  description: string;
+  /** Indexable pages go in the sitemap and get static HTML; others get noindex. */
+  indexable: boolean;
+  fallback?: FallbackContent;
+}
+
+export const OG_IMAGE = {
+  path: "/og-image.webp",
+  type: "image/webp",
+  width: 1200,
+  height: 630,
+  alt: "GifSpark turns a portrait photo into a short animated greeting video",
+} as const;
+
+const musicCredits = (["cheerful", "chill"] as const).map((style) => creditLines(musicConfig, style)!);
+
+export const ROUTES = {
+  home: {
+    path: "/",
+    title: "GifSpark — Animate your photos in seconds",
+    description:
+      "Turn one portrait into a shareable animated photo with a greeting and music. Download as MP4, animated WebP or GIF. AI-powered, ready in seconds.",
+    indexable: true,
+    fallback: {
+      heading: "GifSpark",
+      intro: "Turn one portrait into a shareable animated photo — a short looping video you can send anywhere, in seconds.",
+      sections: [
+        {
+          heading: "Upload a Photo",
+          lines: ["One portrait → an animated photo (short looping video) in seconds. Best results: a clear, front-facing photo."],
+        },
+        {
+          heading: "Customize",
+          lines: [
+            "Motion: wave, smile, dance, thumbs up, celebrate — or describe your own.",
+            "Add a short message (up to 80 characters) and an optional frame.",
+            "Music: Cheerful (“Pinball Spring”), Chill (“Carefree”) or no music — listen before you choose.",
+          ],
+        },
+        {
+          heading: "Download and share",
+          lines: [
+            "Get an MP4 with your greeting and music, or a silent animated WebP or GIF with the same greeting.",
+            "Animations are AI-generated and clearly labelled. Sign in with Google; each animation uses one credit.",
+          ],
+        },
+      ],
+      links: [
+        { href: "/legal", label: "Trust & Safety" },
+        { href: "/legal#privacy", label: "Privacy" },
+        { href: "/legal#music-credits", label: "Music credits" },
+      ],
+    },
+  },
+  legal: {
+    path: "/legal",
+    title: "Trust & Safety — GifSpark",
+    description:
+      "How GifSpark handles consent, privacy, AI disclosure, safety and abuse reporting for animated photos, plus music credits.",
+    indexable: true,
+    fallback: {
+      heading: "Built on trust, by design.",
+      intro:
+        "We built GifSpark to be fun, safe, and respectful. You stay in control of your data, your images, and how they're used.",
+      sections: [
+        { id: "overview", heading: "The basics", lines: ["Five things that are always true at GifSpark."] },
+        { id: "consent", heading: "Consent & ownership", lines: ["Your responsibility before you upload."] },
+        { id: "privacy", heading: "Privacy & data handling", lines: ["Plain English. No hidden tricks."] },
+        { id: "ai", heading: "AI-generated content", lines: ["What AI can — and can't — do here."] },
+        { id: "safety", heading: "Safety & misuse policy", lines: ["A short list. We take it seriously."] },
+        { id: "report", heading: "Report abuse", lines: ["See something off? Let us know."] },
+        { id: "music-credits", heading: "Music credits", lines: musicCredits.flat() },
+      ],
+      links: [{ href: "/", label: "Create an animated photo" }],
+    },
+  },
+  auth: {
+    path: "/auth",
+    title: "Sign in — GifSpark",
+    description: "Sign in to GifSpark with Google to turn your portraits into animated photos and short videos.",
+    indexable: false,
+  },
+  paymentSuccess: {
+    path: "/payment-success",
+    title: "Payment received — GifSpark",
+    description: "Your GifSpark credits are being added to your account.",
+    indexable: false,
+  },
+  paymentCancel: {
+    path: "/payment-cancel",
+    title: "Payment cancelled — GifSpark",
+    description: "Your GifSpark payment was cancelled. You have not been charged.",
+    indexable: false,
+  },
+  paymentHistory: {
+    path: "/payment-history",
+    title: "Payment history — GifSpark",
+    description: "Your GifSpark credit purchases.",
+    indexable: false,
+  },
+  notFound: {
+    path: null,
+    title: "Page not found — GifSpark",
+    description: "This page doesn't exist on GifSpark.",
+    indexable: false,
+  },
+} satisfies Record<string, SeoRoute>;
+
+export type RouteKey = keyof typeof ROUTES;
+
+/** Indexable routes, in sitemap order. */
+export const INDEXABLE_ROUTES: SeoRoute[] = Object.values(ROUTES).filter((r) => r.indexable);

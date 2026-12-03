@@ -2,6 +2,7 @@ import { Link, Navigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, CheckCircle2, Clock, XCircle, Receipt } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Seo } from "@/components/Seo";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { isNativeApp } from "@/lib/platform";
@@ -35,6 +36,7 @@ export default function PaymentHistory() {
 
   return (
     <div className="min-h-screen bg-gradient-soft">
+      <Seo page="paymentHistory" />
       <div className="container max-w-3xl mx-auto px-4 sm:px-6 py-8">
         <Button asChild variant="ghost" size="sm" className="gap-1.5 mb-4">
           <Link to="/">
