@@ -32,3 +32,6 @@ playwright-report
 .env.*
 .env.local
 .env.*.local
+
+# Model comparison clips (scripts/compare-video-models.ts)
+compare-output/

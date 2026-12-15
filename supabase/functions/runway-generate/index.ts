@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { buildCustomAction, buildPrompt, MOTION_CONFIG, validateCustomPrompt } from "./prompt.ts";
+import { buildRunwayBody, resolveModel } from "./model.ts";
 import { failAndRefund, REFUNDED_MESSAGES, type RefundClient, type RefundReason } from "../_shared/refund.ts";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -120,7 +121,10 @@ serve(async (req) => {
     };
 
     const prompt = buildPrompt(selectedMotion, selectedFrame, customAction);
-    console.log(`runway-generate: motionStyle=${motionStyle} frameStyle=${selectedFrame} → using=${selectedMotion} promptLen=${prompt.length}`);
+    const video = resolveModel(Deno.env.get("RUNWAY_MODEL"), Deno.env.get("RUNWAY_RATIO"));
+    console.log(
+      `runway-generate: motionStyle=${motionStyle} frameStyle=${selectedFrame} → using=${selectedMotion} promptLen=${prompt.length} model=${video.model} ratio=${video.ratio} estCredits=${video.estimatedCredits}`,
+    );
 
     const response = await fetch("https://api.dev.runwayml.com/v1/image_to_video", {
       method: "POST",
@@ -129,13 +133,7 @@ serve(async (req) => {
         "Content-Type": "application/json",
         "X-Runway-Version": "2024-11-06",
       },
-      body: JSON.stringify({
-        model: "gen4_turbo",
-        promptImage: imageUrl,
-        promptText: prompt,
-        duration: 5,
-        ratio: "1280:720",
-      }),
+      body: JSON.stringify(buildRunwayBody(video, imageUrl, prompt)),
     });
 
     if (!response.ok) {
