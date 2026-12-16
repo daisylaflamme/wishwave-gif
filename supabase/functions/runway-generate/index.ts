@@ -1,7 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { buildCustomAction, buildPrompt, MOTION_CONFIG, validateCustomPrompt } from "./prompt.ts";
-import { buildRunwayBody, resolveModel } from "./model.ts";
+import { buildRunwayBody, resolveModelForUser } from "./model.ts";
 import { failAndRefund, REFUNDED_MESSAGES, type RefundClient, type RefundReason } from "../_shared/refund.ts";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -121,9 +121,15 @@ serve(async (req) => {
     };
 
     const prompt = buildPrompt(selectedMotion, selectedFrame, customAction);
-    const video = resolveModel(Deno.env.get("RUNWAY_MODEL"), Deno.env.get("RUNWAY_RATIO"));
+    const video = resolveModelForUser(userId, {
+      RUNWAY_MODEL: Deno.env.get("RUNWAY_MODEL"),
+      RUNWAY_RATIO: Deno.env.get("RUNWAY_RATIO"),
+      RUNWAY_TEST_MODEL: Deno.env.get("RUNWAY_TEST_MODEL"),
+      RUNWAY_TEST_RATIO: Deno.env.get("RUNWAY_TEST_RATIO"),
+      RUNWAY_TEST_USER_IDS: Deno.env.get("RUNWAY_TEST_USER_IDS"),
+    });
     console.log(
-      `runway-generate: motionStyle=${motionStyle} frameStyle=${selectedFrame} → using=${selectedMotion} promptLen=${prompt.length} model=${video.model} ratio=${video.ratio} estCredits=${video.estimatedCredits}`,
+      `runway-generate: motionStyle=${motionStyle} frameStyle=${selectedFrame} → using=${selectedMotion} promptLen=${prompt.length} model=${video.model} ratio=${video.ratio} estCredits=${video.estimatedCredits}${video.test ? " test=true" : ""}`,
     );
 
     const response = await fetch("https://api.dev.runwayml.com/v1/image_to_video", {

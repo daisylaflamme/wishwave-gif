@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { buildRunwayBody, DEFAULT_MODEL, estimateCredits, resolveModel } from "./model.ts";
+import {
+  buildRunwayBody,
+  DEFAULT_MODEL,
+  estimateCredits,
+  parseUserIdList,
+  resolveModel,
+  resolveModelForUser,
+} from "./model.ts";
 
 describe("resolveModel", () => {
   it("keeps today's behaviour when nothing is set", () => {
@@ -27,6 +34,67 @@ describe("resolveModel", () => {
 
   it("ignores a ratio the model doesn't list", () => {
     expect(resolveModel("gen4_turbo", "854:480").ratio).toBe("1280:720");
+  });
+});
+
+describe("resolveModelForUser", () => {
+  const ME = "11111111-2222-3333-4444-555555555555";
+  const OTHER = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
+  const STRANGER = "99999999-8888-7777-6666-555555555555";
+  const GEN4 = { model: "gen4_turbo", ratio: "1280:720", estimatedCredits: 25, test: false };
+  const testEnv = {
+    RUNWAY_TEST_MODEL: "grok_imagine_1_5_lite",
+    RUNWAY_TEST_RATIO: "854:480",
+    RUNWAY_TEST_USER_IDS: ` ${OTHER} , ${ME.toUpperCase()} `,
+  };
+
+  it("gives an allowlisted user the test model and ratio, ignoring whitespace and case", () => {
+    const expected = { model: "grok_imagine_1_5_lite", ratio: "854:480", estimatedCredits: 11, test: true };
+    expect(resolveModelForUser(ME, testEnv)).toEqual(expected);
+    expect(resolveModelForUser(` ${OTHER.toUpperCase()} `, testEnv)).toEqual(expected);
+  });
+
+  it("keeps gen4_turbo for a user not on the list", () => {
+    expect(resolveModelForUser(STRANGER, testEnv)).toEqual(GEN4);
+  });
+
+  it("keeps gen4_turbo when there is no user id", () => {
+    expect(resolveModelForUser(null, testEnv)).toEqual(GEN4);
+    expect(resolveModelForUser(undefined, testEnv)).toEqual(GEN4);
+    expect(resolveModelForUser("", { ...testEnv, RUNWAY_TEST_USER_IDS: "," })).toEqual(GEN4);
+  });
+
+  it("does nothing when the list is empty or missing", () => {
+    for (const list of ["", " , ", undefined, null]) {
+      expect(resolveModelForUser(ME, { ...testEnv, RUNWAY_TEST_USER_IDS: list })).toEqual(GEN4);
+    }
+  });
+
+  it("falls back to the global path for an unknown or empty test model", () => {
+    for (const model of ["gen5_ultra", "", "toString", undefined]) {
+      expect(resolveModelForUser(ME, { ...testEnv, RUNWAY_TEST_MODEL: model })).toEqual(GEN4);
+    }
+  });
+
+  it("uses the test model's default ratio when the test ratio is invalid or missing", () => {
+    const expected = { model: "grok_imagine_1_5_lite", ratio: "1280:720", estimatedCredits: 16, test: true };
+    expect(resolveModelForUser(ME, { ...testEnv, RUNWAY_TEST_RATIO: "999:1" })).toEqual(expected);
+    expect(resolveModelForUser(ME, { ...testEnv, RUNWAY_TEST_RATIO: undefined })).toEqual(expected);
+  });
+
+  it("still applies the global RUNWAY_MODEL to everyone else", () => {
+    const env = { ...testEnv, RUNWAY_MODEL: "grok_imagine_1_5_lite", RUNWAY_RATIO: "854:480" };
+    const globalGrok = { model: "grok_imagine_1_5_lite", ratio: "854:480", estimatedCredits: 11, test: false };
+    expect(resolveModelForUser(STRANGER, env)).toEqual(globalGrok);
+    expect(resolveModelForUser(ME, { ...env, RUNWAY_TEST_MODEL: "" })).toEqual(globalGrok);
+    expect(resolveModelForUser(STRANGER, {})).toEqual(GEN4);
+  });
+});
+
+describe("parseUserIdList", () => {
+  it("trims, lowercases and drops empty entries", () => {
+    expect([...parseUserIdList(" A-1 ,,b-2, ")]).toEqual(["a-1", "b-2"]);
+    expect(parseUserIdList(undefined).size).toBe(0);
   });
 });
 

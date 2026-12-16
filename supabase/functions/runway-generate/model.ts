@@ -5,6 +5,11 @@
 //   RUNWAY_MODEL  gen4_turbo (default) | grok_imagine_1_5_lite
 //   RUNWAY_RATIO  optional, e.g. "854:480" for Grok Imagine Lite at 480p
 //
+// Try a model on a few accounts only (everyone else keeps the settings above):
+//   RUNWAY_TEST_USER_IDS  comma-separated Supabase user UUIDs
+//   RUNWAY_TEST_MODEL     a known model id; unknown or empty turns the test off
+//   RUNWAY_TEST_RATIO     optional ratio for the test model
+//
 // Prices are Runway API credits ($0.01 each), from
 // https://docs.dev.runwayml.com/guides/pricing/ (checked 2026-12-15).
 
@@ -54,6 +59,40 @@ export function resolveModel(modelSetting?: string | null, ratioSetting?: string
   const wantedRatio = ratioSetting?.trim();
   const ratio = wantedRatio && config.creditsPerSecond[wantedRatio] !== undefined ? wantedRatio : config.ratio;
   return { model, ratio, estimatedCredits: estimateCredits(model, ratio) };
+}
+
+export type ModelEnv = {
+  RUNWAY_MODEL?: string | null;
+  RUNWAY_RATIO?: string | null;
+  RUNWAY_TEST_MODEL?: string | null;
+  RUNWAY_TEST_RATIO?: string | null;
+  RUNWAY_TEST_USER_IDS?: string | null;
+};
+
+export type ResolvedModelForUser = ResolvedModel & { test: boolean };
+
+/** Parse a comma-separated user id list: trimmed, lowercased, empties dropped. */
+export function parseUserIdList(value?: string | null): Set<string> {
+  const ids = new Set<string>();
+  for (const part of (value ?? "").split(",")) {
+    const id = part.trim().toLowerCase();
+    if (id) ids.add(id);
+  }
+  return ids;
+}
+
+/**
+ * Like resolveModel, but users listed in RUNWAY_TEST_USER_IDS get
+ * RUNWAY_TEST_MODEL / RUNWAY_TEST_RATIO when the test model is a known one.
+ * Anything missing or invalid falls back to the global settings.
+ */
+export function resolveModelForUser(userId: string | null | undefined, env: ModelEnv): ResolvedModelForUser {
+  const id = userId?.trim().toLowerCase();
+  const testModel = env.RUNWAY_TEST_MODEL?.trim();
+  if (id && isVideoModelId(testModel) && parseUserIdList(env.RUNWAY_TEST_USER_IDS).has(id)) {
+    return { ...resolveModel(testModel, env.RUNWAY_TEST_RATIO), test: true };
+  }
+  return { ...resolveModel(env.RUNWAY_MODEL, env.RUNWAY_RATIO), test: false };
 }
 
 /** Runway credits for one clip ($0.01 each). */
