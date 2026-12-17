@@ -91,12 +91,15 @@ test.describe("create flow", () => {
     await expect(dialog.getByText("0 credits", { exact: true })).toBeVisible();
     await expect(dialog.getByText("1 credit = 1 photo animated (GIF, WebP and video). Credits never expire.")).toBeVisible();
     for (const name of [
-      "1 credit, 1 photo, $0.99, $0.99 per photo",
-      "3 credits, 3 photos, $2.59, $0.86 per photo, Save 13%",
-      "10 credits, 10 photos, $6.99, $0.70 per photo, Best value",
+      "1 credit, 1 photo, $0.59, $0.59 per photo",
+      "10 credits, 10 photos, $2.49, $0.25 per photo, Save 58%",
+      "30 credits, 30 photos, $5.99, $0.20 per photo, Best value",
     ]) {
       await expect(dialog.getByRole("button", { name, exact: true })).toBeVisible();
     }
+    // The 30-credit "Best value" pack starts selected.
+    await expect(dialog.getByRole("button", { name: /^30 credits,/, pressed: true })).toBeVisible();
+    await expect(dialog.getByRole("button", { pressed: true })).toHaveCount(1);
     // Still fits a 360 px phone without sideways scrolling.
     await page.setViewportSize({ width: 360, height: 740 });
     expect(await dialog.evaluate((d) => d.scrollWidth - d.clientWidth)).toBeLessThanOrEqual(0);

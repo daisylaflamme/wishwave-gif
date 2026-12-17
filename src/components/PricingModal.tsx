@@ -10,6 +10,9 @@ import { useCredits } from "@/hooks/useCredits";
 import { cn } from "@/lib/utils";
 import { CREDIT_EXPLAINER, CREDIT_PACKS, creditsText, packLabel, photosText } from "@/lib/creditPacks";
 
+// Start on the highlighted ("Best value") pack.
+const DEFAULT_PRICE_ID = (CREDIT_PACKS.find((p) => p.highlight) ?? CREDIT_PACKS[0]).priceId;
+
 interface PricingModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -19,7 +22,7 @@ export function PricingModal({ open, onOpenChange }: PricingModalProps) {
   const { user } = useAuth();
   const { credits, loading: creditsLoading } = useCredits();
   const [selectedPriceId, setSelectedPriceId] = useState<string | null>(null);
-  const [stagedPriceId, setStagedPriceId] = useState<string>("credits_10_onetime");
+  const [stagedPriceId, setStagedPriceId] = useState<string>(DEFAULT_PRICE_ID);
   const [loading, setLoading] = useState(false);
   const [startError, setStartError] = useState<string | null>(null);
 

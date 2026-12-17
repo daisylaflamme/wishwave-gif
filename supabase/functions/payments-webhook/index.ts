@@ -1,18 +1,12 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { verifyWebhook, createStripeClient, type StripeEnv, type WebhookEvent } from "../_shared/stripe.ts";
+import { packageFor, productIdFor } from "./packages.ts";
 
 const supabase = createClient(
   Deno.env.get("SUPABASE_URL")!,
   Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
 );
-
-// Map price IDs -> credits + display name
-const CREDIT_PACKAGES: Record<string, { credits: number; name: string }> = {
-  credits_1_onetime: { credits: 1, name: "1 credit" },
-  credits_3_onetime: { credits: 3, name: "3 credits" },
-  credits_10_onetime: { credits: 10, name: "10 credits" },
-};
 
 serve(async (req) => {
   if (req.method !== "POST") return new Response("Method not allowed", { status: 405 });
@@ -53,7 +47,7 @@ serve(async (req) => {
         return ok();
       }
 
-      const pkg = CREDIT_PACKAGES[priceId];
+      const pkg = packageFor(priceId);
       if (!pkg) {
         console.error("Unknown package for price:", priceId);
         return ok();
@@ -64,7 +58,7 @@ serve(async (req) => {
         _stripe_session_id: session.id,
         _stripe_event_id: event.id,
         _price_id: priceId,
-        _product_id: priceId.replace("_onetime", ""),
+        _product_id: productIdFor(priceId),
         _package_name: pkg.name,
         _credits_added: pkg.credits,
         _amount_cents: session.amount_total ?? 0,

@@ -35,7 +35,7 @@ function buildSystemPrompt(ctx?: Body["context"]): string {
     "",
     "CORE PRODUCT FACTS",
     "- Output: 3 files per creation: an animated GIF and an animated WebP (both silent) and a 5-second video (MP4) with the chosen music. The greeting message is on all three.",
-    "- 1 credit = 1 photo animated (GIF, WebP and video). Credits never expire. New accounts get 1 free credit. Extra credits are purchased in packs (1, 3, or 10).",
+    "- 1 credit = 1 photo animated (GIF, WebP and video). Credits never expire. New accounts get 1 free credit. Extra credits are purchased in packs of 1, 10 or 30 credits.",
     "- After each purchase, a receipt from Stripe is emailed to the account email.",
     "- Generation takes ~30–90 seconds — the AI animates the photo frame-by-frame; this is expected, not a bug.",
     "- Best photos: front-facing, single person, well-lit, uncropped face & shoulders, clean background.",
