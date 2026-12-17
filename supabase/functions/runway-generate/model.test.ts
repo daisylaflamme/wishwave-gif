@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildRunwayBody,
   DEFAULT_MODEL,
+  buildSuccessBody,
   estimateCredits,
   parseUserIdList,
   resolveModel,
@@ -88,6 +89,37 @@ describe("resolveModelForUser", () => {
     expect(resolveModelForUser(STRANGER, env)).toEqual(globalGrok);
     expect(resolveModelForUser(ME, { ...env, RUNWAY_TEST_MODEL: "" })).toEqual(globalGrok);
     expect(resolveModelForUser(STRANGER, {})).toEqual(GEN4);
+  });
+});
+
+describe("buildSuccessBody", () => {
+  const ME = "11111111-2222-3333-4444-555555555555";
+  const STRANGER = "99999999-8888-7777-6666-555555555555";
+  const testEnv = {
+    RUNWAY_TEST_MODEL: "grok_imagine_1_5_lite",
+    RUNWAY_TEST_RATIO: "854:480",
+    RUNWAY_TEST_USER_IDS: ME,
+  };
+
+  it("adds model, ratio and test for a test-override caller", () => {
+    expect(buildSuccessBody("job-1", resolveModelForUser(ME, testEnv))).toEqual({
+      jobId: "job-1",
+      model: "grok_imagine_1_5_lite",
+      ratio: "854:480",
+      test: true,
+    });
+  });
+
+  it("returns exactly { jobId } for everyone else", () => {
+    const body = buildSuccessBody("job-1", resolveModelForUser(STRANGER, testEnv));
+    expect(body).toEqual({ jobId: "job-1" });
+    expect(Object.keys(body)).toEqual(["jobId"]);
+  });
+
+  it("returns exactly { jobId } when the model comes from the global RUNWAY_MODEL", () => {
+    const video = resolveModelForUser(STRANGER, { RUNWAY_MODEL: "grok_imagine_1_5_lite" });
+    expect(video.model).toBe("grok_imagine_1_5_lite");
+    expect(Object.keys(buildSuccessBody("job-1", video))).toEqual(["jobId"]);
   });
 });
 

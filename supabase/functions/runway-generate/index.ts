@@ -1,7 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { buildCustomAction, buildPrompt, MOTION_CONFIG, validateCustomPrompt } from "./prompt.ts";
-import { buildRunwayBody, resolveModelForUser } from "./model.ts";
+import { buildRunwayBody, buildSuccessBody, resolveModelForUser } from "./model.ts";
 import { failAndRefund, REFUNDED_MESSAGES, type RefundClient, type RefundReason } from "../_shared/refund.ts";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -164,7 +164,7 @@ serve(async (req) => {
 
     const data = await response.json();
 
-    return new Response(JSON.stringify({ jobId: data.id }), {
+    return new Response(JSON.stringify(buildSuccessBody(data.id, video)), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (error) {

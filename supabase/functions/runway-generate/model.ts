@@ -95,6 +95,14 @@ export function resolveModelForUser(userId: string | null | undefined, env: Mode
   return { ...resolveModel(env.RUNWAY_MODEL, env.RUNWAY_RATIO), test: false };
 }
 
+/**
+ * runway-generate's success response. Test-override callers also see which
+ * model and ratio they got; everyone else gets exactly { jobId }.
+ */
+export function buildSuccessBody(jobId: unknown, video: ResolvedModelForUser) {
+  return video.test ? { jobId, model: video.model, ratio: video.ratio, test: true as const } : { jobId };
+}
+
 /** Runway credits for one clip ($0.01 each). */
 export function estimateCredits(model: VideoModelId, ratio: string, seconds = CLIP_SECONDS): number {
   const config = VIDEO_MODELS[model];
