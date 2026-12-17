@@ -3,7 +3,8 @@
 //
 // Switch models without a code change by setting Supabase secrets:
 //   RUNWAY_MODEL  gen4_turbo (default) | grok_imagine_1_5_lite
-//   RUNWAY_RATIO  optional, e.g. "854:480" for Grok Imagine Lite at 480p
+//   RUNWAY_RATIO  optional, e.g. "auto_480p" for Grok Imagine Lite at 480p
+//                 (the older "854:480" spelling still works for that model)
 //
 // Try a model on a few accounts only (everyone else keeps the settings above):
 //   RUNWAY_TEST_USER_IDS  comma-separated Supabase user UUIDs
@@ -24,6 +25,8 @@ type VideoModel = {
   creditsPerSecond: Record<string, number>;
   /** Flat credits per request (e.g. a charge for the start frame). */
   startFrameCredits: number;
+  /** Other spellings of a ratio setting, mapped to the value Runway accepts for this model. */
+  ratioAliases?: Record<string, string>;
 };
 
 export const VIDEO_MODELS: Record<VideoModelId, VideoModel> = {
@@ -33,9 +36,11 @@ export const VIDEO_MODELS: Record<VideoModelId, VideoModel> = {
     startFrameCredits: 0,
   },
   grok_imagine_1_5_lite: {
-    ratio: "1280:720",
-    creditsPerSecond: { "1280:720": 3, "854:480": 2 },
+    // This model only takes resolution presets; Runway rejects "W:H" ratios with a 400.
+    ratio: "auto_720p",
+    creditsPerSecond: { auto_720p: 3, auto_480p: 2 },
     startFrameCredits: 1,
+    ratioAliases: { "1280:720": "auto_720p", "854:480": "auto_480p" },
   },
 };
 
@@ -56,7 +61,8 @@ export function resolveModel(modelSetting?: string | null, ratioSetting?: string
   const trimmed = modelSetting?.trim();
   const model = isVideoModelId(trimmed) ? trimmed : DEFAULT_MODEL;
   const config = VIDEO_MODELS[model];
-  const wantedRatio = ratioSetting?.trim();
+  const ratioInput = ratioSetting?.trim();
+  const wantedRatio = ratioInput ? (config.ratioAliases?.[ratioInput] ?? ratioInput) : ratioInput;
   const ratio = wantedRatio && config.creditsPerSecond[wantedRatio] !== undefined ? wantedRatio : config.ratio;
   return { model, ratio, estimatedCredits: estimateCredits(model, ratio) };
 }

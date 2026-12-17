@@ -23,14 +23,21 @@ describe("resolveModel", () => {
   it("selects Grok Imagine Lite at 720p and 480p", () => {
     expect(resolveModel(" grok_imagine_1_5_lite ")).toEqual({
       model: "grok_imagine_1_5_lite",
-      ratio: "1280:720",
+      ratio: "auto_720p",
       estimatedCredits: 16,
     });
     expect(resolveModel("grok_imagine_1_5_lite", "854:480")).toEqual({
       model: "grok_imagine_1_5_lite",
-      ratio: "854:480",
+      ratio: "auto_480p",
       estimatedCredits: 11,
     });
+  });
+
+  it("sends Grok Imagine Lite the resolution presets Runway accepts, never a W:H ratio", () => {
+    expect(resolveModel("grok_imagine_1_5_lite", "854:480").ratio).toBe("auto_480p");
+    expect(resolveModel("grok_imagine_1_5_lite", "auto_480p").ratio).toBe("auto_480p");
+    expect(resolveModel("grok_imagine_1_5_lite", "1280:720").ratio).toBe("auto_720p");
+    expect(resolveModel("grok_imagine_1_5_lite", "auto_720p").ratio).toBe("auto_720p");
   });
 
   it("ignores a ratio the model doesn't list", () => {
@@ -50,7 +57,7 @@ describe("resolveModelForUser", () => {
   };
 
   it("gives an allowlisted user the test model and ratio, ignoring whitespace and case", () => {
-    const expected = { model: "grok_imagine_1_5_lite", ratio: "854:480", estimatedCredits: 11, test: true };
+    const expected = { model: "grok_imagine_1_5_lite", ratio: "auto_480p", estimatedCredits: 11, test: true };
     expect(resolveModelForUser(ME, testEnv)).toEqual(expected);
     expect(resolveModelForUser(` ${OTHER.toUpperCase()} `, testEnv)).toEqual(expected);
   });
@@ -78,14 +85,14 @@ describe("resolveModelForUser", () => {
   });
 
   it("uses the test model's default ratio when the test ratio is invalid or missing", () => {
-    const expected = { model: "grok_imagine_1_5_lite", ratio: "1280:720", estimatedCredits: 16, test: true };
+    const expected = { model: "grok_imagine_1_5_lite", ratio: "auto_720p", estimatedCredits: 16, test: true };
     expect(resolveModelForUser(ME, { ...testEnv, RUNWAY_TEST_RATIO: "999:1" })).toEqual(expected);
     expect(resolveModelForUser(ME, { ...testEnv, RUNWAY_TEST_RATIO: undefined })).toEqual(expected);
   });
 
   it("still applies the global RUNWAY_MODEL to everyone else", () => {
     const env = { ...testEnv, RUNWAY_MODEL: "grok_imagine_1_5_lite", RUNWAY_RATIO: "854:480" };
-    const globalGrok = { model: "grok_imagine_1_5_lite", ratio: "854:480", estimatedCredits: 11, test: false };
+    const globalGrok = { model: "grok_imagine_1_5_lite", ratio: "auto_480p", estimatedCredits: 11, test: false };
     expect(resolveModelForUser(STRANGER, env)).toEqual(globalGrok);
     expect(resolveModelForUser(ME, { ...env, RUNWAY_TEST_MODEL: "" })).toEqual(globalGrok);
     expect(resolveModelForUser(STRANGER, {})).toEqual(GEN4);
@@ -105,7 +112,7 @@ describe("buildSuccessBody", () => {
     expect(buildSuccessBody("job-1", resolveModelForUser(ME, testEnv))).toEqual({
       jobId: "job-1",
       model: "grok_imagine_1_5_lite",
-      ratio: "854:480",
+      ratio: "auto_480p",
       test: true,
     });
   });
@@ -133,8 +140,8 @@ describe("parseUserIdList", () => {
 describe("estimateCredits", () => {
   it("matches Runway's per-second pricing for a 5-second clip", () => {
     expect(estimateCredits("gen4_turbo", "1280:720")).toBe(25);
-    expect(estimateCredits("grok_imagine_1_5_lite", "1280:720")).toBe(16);
-    expect(estimateCredits("grok_imagine_1_5_lite", "854:480")).toBe(11);
+    expect(estimateCredits("grok_imagine_1_5_lite", "auto_720p")).toBe(16);
+    expect(estimateCredits("grok_imagine_1_5_lite", "auto_480p")).toBe(11);
   });
 });
 
@@ -146,7 +153,7 @@ describe("buildRunwayBody", () => {
       promptImage: "https://x/p.jpg",
       promptText: "wave",
       duration: 5,
-      ratio: "1280:720",
+      ratio: "auto_720p",
     });
   });
 });
