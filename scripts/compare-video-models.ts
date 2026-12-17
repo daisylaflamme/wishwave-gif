@@ -9,7 +9,8 @@
 // with an index.html you open in a browser to watch the clips side by side.
 //
 // Cost: each photo × motion runs every variant below. With the defaults that is
-// 25 + 16 + 11 = 52 Runway credits ($0.52) per photo per motion.
+// 25 (gen4_turbo 720p) + 16 (Grok auto_720p) + 11 (Grok auto_480p) = 52 Runway
+// credits ($0.52) per photo per motion.
 
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { basename, extname, join } from "node:path";
@@ -22,9 +23,9 @@ const POLL_MS = 5000;
 const TIMEOUT_MS = 6 * 60 * 1000;
 
 const VARIANTS: { label: string; video: ResolvedModel }[] = [
-  { label: "gen4_turbo 720p (current)", video: resolveModel("gen4_turbo") },
-  { label: "grok_imagine_1_5_lite 720p", video: resolveModel("grok_imagine_1_5_lite", "1280:720") },
-  { label: "grok_imagine_1_5_lite 480p", video: resolveModel("grok_imagine_1_5_lite", "854:480") },
+  { label: "gen4_turbo 720p", video: resolveModel("gen4_turbo", "1280:720") },
+  { label: "grok_imagine_1_5_lite 720p", video: resolveModel("grok_imagine_1_5_lite", "auto_720p") },
+  { label: "grok_imagine_1_5_lite 480p (default)", video: resolveModel("grok_imagine_1_5_lite", "auto_480p") },
 ];
 
 const MIME: Record<string, string> = { ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp" };

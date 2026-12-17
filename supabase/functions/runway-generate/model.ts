@@ -1,12 +1,19 @@
 // Which Runway video model runway-generate calls. Pure (no Deno imports) so
 // Vitest and the comparison script can use it too.
 //
-// Switch models without a code change by setting Supabase secrets:
-//   RUNWAY_MODEL  gen4_turbo (default) | grok_imagine_1_5_lite
-//   RUNWAY_RATIO  optional, e.g. "auto_480p" for Grok Imagine Lite at 480p
-//                 (the older "854:480" spelling still works for that model)
+// Default: grok_imagine_1_5_lite at auto_480p (11 Runway credits per clip).
 //
-// Try a model on a few accounts only (everyone else keeps the settings above):
+// Switch models without a code change by setting Supabase secrets:
+//   RUNWAY_MODEL  grok_imagine_1_5_lite (default) | gen4_turbo
+//                 (RUNWAY_MODEL=gen4_turbo switches everyone back)
+//   RUNWAY_RATIO  optional; each model only gets ratios it accepts:
+//                   grok_imagine_1_5_lite  auto_480p (default) | auto_720p
+//                                          ("854:480" / "1280:720" are mapped to these)
+//                   gen4_turbo             1280:720
+//                 Anything else falls back to that model's default.
+//
+// Optional: try a different model on a few accounts only (everyone else keeps
+// the settings above). Not needed for Grok any more, since it is the default.
 //   RUNWAY_TEST_USER_IDS  comma-separated Supabase user UUIDs
 //   RUNWAY_TEST_MODEL     a known model id; unknown or empty turns the test off
 //   RUNWAY_TEST_RATIO     optional ratio for the test model
@@ -37,17 +44,22 @@ export const VIDEO_MODELS: Record<VideoModelId, VideoModel> = {
   },
   grok_imagine_1_5_lite: {
     // This model only takes resolution presets; Runway rejects "W:H" ratios with a 400.
-    ratio: "auto_720p",
+    ratio: "auto_480p",
     creditsPerSecond: { auto_720p: 3, auto_480p: 2 },
     startFrameCredits: 1,
     ratioAliases: { "1280:720": "auto_720p", "854:480": "auto_480p" },
   },
 };
 
-export const DEFAULT_MODEL: VideoModelId = "gen4_turbo";
+export const DEFAULT_MODEL: VideoModelId = "grok_imagine_1_5_lite";
+
+/** Own keys only, so names like "toString" never count as a setting. */
+function hasOwn(obj: object | undefined, key: string): boolean {
+  return obj !== undefined && Object.prototype.hasOwnProperty.call(obj, key);
+}
 
 export function isVideoModelId(value: unknown): value is VideoModelId {
-  return typeof value === "string" && Object.prototype.hasOwnProperty.call(VIDEO_MODELS, value);
+  return typeof value === "string" && hasOwn(VIDEO_MODELS, value);
 }
 
 export type ResolvedModel = { model: VideoModelId; ratio: string; estimatedCredits: number };
@@ -62,8 +74,8 @@ export function resolveModel(modelSetting?: string | null, ratioSetting?: string
   const model = isVideoModelId(trimmed) ? trimmed : DEFAULT_MODEL;
   const config = VIDEO_MODELS[model];
   const ratioInput = ratioSetting?.trim();
-  const wantedRatio = ratioInput ? (config.ratioAliases?.[ratioInput] ?? ratioInput) : ratioInput;
-  const ratio = wantedRatio && config.creditsPerSecond[wantedRatio] !== undefined ? wantedRatio : config.ratio;
+  const wantedRatio = ratioInput && hasOwn(config.ratioAliases, ratioInput) ? config.ratioAliases![ratioInput] : ratioInput;
+  const ratio = wantedRatio && hasOwn(config.creditsPerSecond, wantedRatio) ? wantedRatio : config.ratio;
   return { model, ratio, estimatedCredits: estimateCredits(model, ratio) };
 }
 
@@ -112,7 +124,7 @@ export function buildSuccessBody(jobId: unknown, video: ResolvedModelForUser) {
 /** Runway credits for one clip ($0.01 each). */
 export function estimateCredits(model: VideoModelId, ratio: string, seconds = CLIP_SECONDS): number {
   const config = VIDEO_MODELS[model];
-  const perSecond = config.creditsPerSecond[ratio] ?? config.creditsPerSecond[config.ratio];
+  const perSecond = config.creditsPerSecond[hasOwn(config.creditsPerSecond, ratio) ? ratio : config.ratio];
   return perSecond * seconds + config.startFrameCredits;
 }
 

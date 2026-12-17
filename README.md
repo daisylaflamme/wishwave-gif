@@ -5,7 +5,7 @@ GifSpark is an AI-powered greeting app that turns a single photo into a 5-second
 ## Features
 
 - Upload a photo (with in-browser cropping / repositioning) and pick a motion style
-- AI animates the subject(s) using Runway `gen4_turbo`
+- AI animates the subject(s) using Runway `grok_imagine_1_5_lite` (default, 480p) or `gen4_turbo` (set the `RUNWAY_MODEL` secret)
 - Optional short message, drawn identically into the MP4, WebP and GIF (one shared renderer)
 - Background music: Cheerful ("Pinball Spring"), Chill ("Carefree") or none — both by Kevin MacLeod, CC BY 4.0 (see [LICENSES.md](LICENSES.md) and `/legal#music-credits`)
 - Primary download is the **final MP4** (greeting + music, rendered on the server and cached per generation); **WebP** and **GIF** are silent alternatives
@@ -30,7 +30,7 @@ GifSpark is an AI-powered greeting app that turns a single photo into a 5-second
 - **react-markdown** — markdown rendering (support chat)
 
 ### Media Pipeline
-- **Runway gen4_turbo** — image-to-video model (5s, identity-preserving motion)
+- **Runway grok_imagine_1_5_lite** (default, `auto_480p`) or **gen4_turbo** (`RUNWAY_MODEL=gen4_turbo`) — image-to-video model (5s); see `supabase/functions/runway-generate/model.ts`
 - **HTML5 `<canvas>`** — frame capture from the generated video; `src/lib/greetingOverlay.ts` draws the greeting (also exported as a transparent PNG for the MP4)
 - **`@jsquash/webp`** — animated WebP encoding (primary export)
 - **modern-gif** — animated GIF encoding (secondary export)
