@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CREDIT_PACKS } from "../../../src/lib/creditPacks";
+import { CREDIT_PACKS } from "../../../src/lib/creditPacks.ts";
 import { packageFor, productIdFor } from "./packages.ts";
 
 describe("payments-webhook packages", () => {
